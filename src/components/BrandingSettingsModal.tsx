@@ -39,11 +39,11 @@ const COLOR_PRESETS: Array<{
   secondaryColor: string;
   accentColor: string;
 }> = [
-  { label: 'Comprehensive Pink & Black', primaryColor: '#c2007f', secondaryColor: '#0b0b0b', accentColor: '#e6159a' },
+  { label: 'Comprehensive Pink & Black', primaryColor: '#7a2f4a', secondaryColor: '#0b0b0b', accentColor: '#a84a69' },
   { label: 'Royal Emerald & Gold', primaryColor: '#064e3b', secondaryColor: '#022c22', accentColor: '#fbbf24' },
-  { label: 'Crimson Heritage', primaryColor: '#7f1d1d', secondaryColor: '#450a0a', accentColor: '#e6159a' },
+  { label: 'Crimson Heritage', primaryColor: '#7f1d1d', secondaryColor: '#450a0a', accentColor: '#a84a69' },
   { label: 'Oxford Cobalt & Sky', primaryColor: '#1e3a8a', secondaryColor: '#0f172a', accentColor: '#38bdf8' },
-  { label: 'Imperial Plum & Amber', primaryColor: '#4c1d95', secondaryColor: '#2e1065', accentColor: '#e6159a' },
+  { label: 'Imperial Plum & Amber', primaryColor: '#4c1d95', secondaryColor: '#2e1065', accentColor: '#a84a69' },
   { label: 'Slate Charcoal & Mint', primaryColor: '#1e293b', secondaryColor: '#0f172a', accentColor: '#10b981' }
 ];
 
@@ -601,7 +601,7 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                         type="text"
                         value={formData.primaryColor}
                         onChange={(e) => handleFieldChange('primaryColor', e.target.value)}
-                        placeholder="#c2007f"
+                        placeholder="#7a2f4a"
                         className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-pink-400"
                       />
                     </div>
@@ -643,7 +643,7 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                         type="text"
                         value={formData.accentColor}
                         onChange={(e) => handleFieldChange('accentColor', e.target.value)}
-                        placeholder="#e6159a"
+                        placeholder="#a84a69"
                         className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-pink-400"
                       />
                     </div>
@@ -684,11 +684,11 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                 <div
                   className="rounded-xl p-4 border border-white/10 flex flex-wrap items-center justify-between gap-3"
                   style={{
-                    background: `linear-gradient(135deg, ${sanitizeHexColor(formData.secondaryColor, '#0b0b0b')}, ${sanitizeHexColor(formData.primaryColor, '#c2007f')})`
+                    background: `linear-gradient(135deg, ${sanitizeHexColor(formData.secondaryColor, '#0b0b0b')}, ${sanitizeHexColor(formData.primaryColor, '#7a2f4a')})`
                   }}
                 >
                   <div>
-                    <div className="text-xs font-bold uppercase tracking-wider" style={{ color: sanitizeHexColor(formData.accentColor, '#e6159a') }}>
+                    <div className="text-xs font-bold uppercase tracking-wider" style={{ color: sanitizeHexColor(formData.accentColor, '#a84a69') }}>
                       Live Brand Header Preview
                     </div>
                     <div className="text-base font-serif font-bold text-white mt-0.5">
@@ -697,7 +697,7 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                   </div>
                   <span
                     className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-950"
-                    style={{ backgroundColor: sanitizeHexColor(formData.accentColor, '#e6159a') }}
+                    style={{ backgroundColor: sanitizeHexColor(formData.accentColor, '#a84a69') }}
                   >
                     Portal Accent Button
                   </span>
@@ -949,21 +949,21 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                   <div
                     className="w-44 h-28 rounded-full border-4 border-dashed p-1 flex items-center justify-center shadow-sm relative select-none"
                     style={{
-                      borderColor: sanitizeHexColor(formData.primaryColor, '#c2007f'),
-                      color: sanitizeHexColor(formData.primaryColor, '#c2007f'),
+                      borderColor: sanitizeHexColor(formData.primaryColor, '#7a2f4a'),
+                      color: sanitizeHexColor(formData.primaryColor, '#7a2f4a'),
                       backgroundColor: 'rgba(248, 250, 252, 0.7)'
                     }}
                   >
                     <div
                       className="w-full h-full rounded-full border-2 flex flex-col items-center justify-center p-2 text-center"
-                      style={{ borderColor: sanitizeHexColor(formData.primaryColor, '#c2007f') }}
+                      style={{ borderColor: sanitizeHexColor(formData.primaryColor, '#7a2f4a') }}
                     >
                       <span className="text-[8px] font-black tracking-tight uppercase leading-tight">
                         {formData.stampTopText || formData.schoolName || 'OFFICIAL SCHOOL SEAL'}
                       </span>
                       <div
                         className="w-7 h-7 my-1 rounded-full border flex items-center justify-center"
-                        style={{ borderColor: sanitizeHexColor(formData.primaryColor, '#c2007f') }}
+                        style={{ borderColor: sanitizeHexColor(formData.primaryColor, '#7a2f4a') }}
                       >
                         <Stamp className="w-3.5 h-3.5" />
                       </div>

@@ -147,7 +147,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           <button
             id="back-to-landing-btn"
             onClick={onBackToStudentPortal}
-            className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[var(--school-primary,#c2007f)] bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl border border-slate-300 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[var(--school-primary,#7a2f4a)] bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl border border-slate-300 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-blue-700" />
             <span>Back to School Homepage</span>
@@ -171,7 +171,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--school-primary,#c2007f)] tracking-tight uppercase font-serif break-words leading-tight px-2">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--school-primary,#7a2f4a)] tracking-tight uppercase font-serif break-words leading-tight px-2">
           {activeSchool.schoolName}
         </h1>
 
@@ -222,7 +222,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               }}
               className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 authRole === 'staff'
-                  ? 'bg-[var(--school-primary,#c2007f)] text-white shadow-xs'
+                  ? 'bg-[var(--school-primary,#7a2f4a)] text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >

@@ -10,9 +10,9 @@ const PRINT_FRAME_ID = 'school-portal-print-isolation-frame';
 
 const buildActiveSchoolPrintThemeCss = () => {
   const active = getActiveSchoolConfig();
-  const primary = sanitizeHexColor(active.primaryColor, '#c2007f');
+  const primary = sanitizeHexColor(active.primaryColor, '#7a2f4a');
   const secondary = sanitizeHexColor(active.secondaryColor, '#0b0b0b');
-  const accent = sanitizeHexColor(active.accentColor, '#e6159a');
+  const accent = sanitizeHexColor(active.accentColor, '#a84a69');
   return `:root {
     --school-primary: ${primary};
     --school-primary-hover: ${lightenHex(primary, 0.08)};

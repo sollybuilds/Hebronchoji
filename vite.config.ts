@@ -47,7 +47,7 @@ function createWhiteLabelPlugin(env: Record<string, string>): Plugin {
   const address = customAddress || (hasCustomSchool ? '' : '');
   const country = customCountry || 'NG';
   const phone = customPhone || (hasCustomSchool ? '' : '');
-  const primaryColor = /^#[0-9a-fA-F]{6}$/.test(customPrimary) ? customPrimary : '#c2007f';
+  const primaryColor = /^#[0-9a-fA-F]{6}$/.test(customPrimary) ? customPrimary : '#7a2f4a';
   const origin = normalizeOriginUrl(customWebsite || 'https://example.com');
   const logoPath = customLogo || '/school-logo.png';
   const absoluteLogo = /^https?:\/\//i.test(logoPath)

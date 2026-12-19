@@ -284,7 +284,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
               </div>
 
               <div className="min-w-0 flex-1">
-                <h1 className="text-sm sm:text-lg md:text-xl lg:text-2xl font-black text-[var(--school-primary,#c2007f)] font-serif tracking-tight leading-snug sm:leading-tight uppercase break-words">
+                <h1 className="text-sm sm:text-lg md:text-xl lg:text-2xl font-black text-[var(--school-primary,#7a2f4a)] font-serif tracking-tight leading-snug sm:leading-tight uppercase break-words">
                   {config.schoolName || 'STANDARD ACADEMY'}
                 </h1>
               </div>
@@ -295,7 +295,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
               <button
                 id="header-staff-login-btn"
                 onClick={isAdmin && onNavigateToAdmin ? onNavigateToAdmin : onOpenStaffLogin}
-                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-[var(--school-primary,#c2007f)] hover:bg-[var(--school-primary-hover,#132c57)] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-[var(--school-primary,#7a2f4a)] hover:bg-[var(--school-primary-hover,#132c57)] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 whitespace-nowrap"
               >
                 {isAdmin ? (
                   <>
@@ -317,7 +317,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
 
         {/* 3. HERO SHOWCASE WITH CORNER MOTION & DIRECT CHECK RESULT */}
         <section className="relative isolate overflow-hidden border-b border-[#d8b65b]/20 bg-[var(--school-secondary,#0b0b0b)] py-12 text-white sm:py-16 lg:py-20">
-          <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_18%,rgba(194,0,1276,0.18),transparent_38%),linear-gradient(115deg,var(--school-secondary,#0b0b0b)_0%,var(--school-primary,#c2007f)_65%,var(--school-primary-hover,#132c57)_100%)]" />
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_18%,rgba(168,74,105,0.22),transparent_38%),linear-gradient(115deg,var(--school-secondary,#0b0b0b)_0%,var(--school-primary,#7a2f4a)_65%,var(--school-primary-hover,#132c57)_100%)]" />
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:24px_24px]" />
 
           {/* ======================================================== */}
@@ -389,7 +389,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                       className="space-y-3 transition-opacity duration-200"
                     >
                       <div className="text-left">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-[var(--school-primary,#c2007f)] mb-1.5">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-[var(--school-primary,#7a2f4a)] mb-1.5">
                           Check Student Result
                         </label>
                         <div className="relative flex items-center">
@@ -435,7 +435,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                             <User className="w-4 h-4" />
                           </div>
                           <div className="min-w-0">
-                            <div className="text-xs font-black text-[var(--school-primary,#c2007f)] truncate">
+                            <div className="text-xs font-black text-[var(--school-primary,#7a2f4a)] truncate">
                               {matchedStudent ? matchedStudent.FullName : quickRegNo}
                             </div>
                             <div className="text-[11px] text-slate-500 font-mono">
@@ -456,7 +456,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
 
                       {/* Password Input */}
                       <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-[var(--school-primary,#c2007f)] mb-1.5">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-[var(--school-primary,#7a2f4a)] mb-1.5">
                           Enter Password for Result Access
                         </label>
                         <div className="relative flex items-center">
@@ -523,7 +523,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                   onClick={() => setActiveGateway('student')}
                   className={`px-4 sm:px-6 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                     activeGateway === 'student'
-                      ? 'bg-[var(--school-primary,#c2007f)] text-pink-300 shadow-sm'
+                      ? 'bg-[var(--school-primary,#7a2f4a)] text-pink-300 shadow-sm'
                       : 'text-slate-600 hover:text-slate-950 hover:bg-white/60'
                   }`}
                 >
@@ -536,7 +536,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                   onClick={() => setActiveGateway('staff')}
                   className={`px-4 sm:px-6 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                     activeGateway === 'staff'
-                      ? 'bg-[var(--school-primary,#c2007f)] text-pink-300 shadow-sm'
+                      ? 'bg-[var(--school-primary,#7a2f4a)] text-pink-300 shadow-sm'
                       : 'text-slate-600 hover:text-slate-950 hover:bg-white/60'
                   }`}
                 >
@@ -549,7 +549,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                   onClick={() => setActiveGateway('admissions')}
                   className={`px-4 sm:px-6 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                     activeGateway === 'admissions'
-                      ? 'bg-[var(--school-primary,#c2007f)] text-pink-300 shadow-sm'
+                      ? 'bg-[var(--school-primary,#7a2f4a)] text-pink-300 shadow-sm'
                       : 'text-slate-600 hover:text-slate-950 hover:bg-white/60'
                   }`}
                 >
@@ -566,7 +566,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
               {activeGateway === 'student' && (
                 <div className="bg-pink-50/40 rounded-2xl border border-pink-300/80 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
                   <div>
-                    <h3 className="text-base font-bold text-[var(--school-primary,#c2007f)]">
+                    <h3 className="text-base font-bold text-[var(--school-primary,#7a2f4a)]">
                       Pupil &amp; Parent Portal
                     </h3>
                     <p className="text-xs text-slate-600 mt-1">
@@ -587,7 +587,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
               {activeGateway === 'staff' && (
                 <div className="bg-slate-50 rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
                   <div>
-                    <h3 className="text-base font-bold text-[var(--school-primary,#c2007f)]">
+                    <h3 className="text-base font-bold text-[var(--school-primary,#7a2f4a)]">
                       Staff &amp; Teacher Portal
                     </h3>
                     <p className="text-xs text-slate-600 mt-1">
@@ -596,7 +596,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                   </div>
                   <button
                     onClick={isAdmin && onNavigateToAdmin ? onNavigateToAdmin : onOpenStaffLogin}
-                    className="px-5 py-2.5 bg-[var(--school-primary,#c2007f)] hover:bg-[var(--school-primary-hover,#132c57)] text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 active:scale-95 shrink-0"
+                    className="px-5 py-2.5 bg-[var(--school-primary,#7a2f4a)] hover:bg-[var(--school-primary-hover,#132c57)] text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 active:scale-95 shrink-0"
                   >
                     <Lock className="w-3.5 h-3.5 text-pink-400" />
                     <span>{isAdmin ? 'Open Admin Console' : 'Open Staff Login'}</span>
@@ -609,7 +609,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                 <div className="bg-emerald-50/40 rounded-2xl border border-emerald-200 p-5 sm:p-6 shadow-sm space-y-4 text-center sm:text-left">
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div>
-                      <h3 className="text-base font-bold text-[var(--school-primary,#c2007f)]">
+                      <h3 className="text-base font-bold text-[var(--school-primary,#7a2f4a)]">
                         Admissions &amp; Enquiries Desk
                       </h3>
                       <p className="text-xs text-slate-600 mt-1">
@@ -673,7 +673,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
               {/* Section Header */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div>
-                  <h3 className="text-2xl sm:text-3xl font-black text-[var(--school-primary,#c2007f)] font-serif tracking-tight">
+                  <h3 className="text-2xl sm:text-3xl font-black text-[var(--school-primary,#7a2f4a)] font-serif tracking-tight">
                     School Highlights
                   </h3>
                 </div>
@@ -682,7 +682,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                 {isAdmin && onNavigateToAdmin && (
                   <button
                     onClick={onNavigateToAdmin}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--school-primary,#c2007f)] hover:bg-[var(--school-primary-hover,#132c57)] text-white text-xs font-bold shadow-xs transition-all cursor-pointer self-start md:self-auto shrink-0 active:scale-95"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--school-primary,#7a2f4a)] hover:bg-[var(--school-primary-hover,#132c57)] text-white text-xs font-bold shadow-xs transition-all cursor-pointer self-start md:self-auto shrink-0 active:scale-95"
                   >
                     <ImageIcon className="w-3.5 h-3.5 text-pink-400" />
                     <span>Manage Highlights</span>
@@ -712,7 +712,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                         onClick={() => setSelectedHighlightCategory(cat)}
                         className={`px-3.5 py-2 text-xs transition-all whitespace-nowrap cursor-pointer border-b-2 -mb-[1px] ${
                           isSelected
-                            ? 'border-[var(--school-primary,#c2007f)] text-[var(--school-primary,#c2007f)] font-black'
+                            ? 'border-[var(--school-primary,#7a2f4a)] text-[var(--school-primary,#7a2f4a)] font-black'
                             : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
                         }`}
                       >
@@ -752,7 +752,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
 
                       {item.category && (
                         <div className="absolute top-3 left-3">
-                          <span className="px-2.5 py-1 rounded-lg bg-[var(--school-primary,#c2007f)]/90 backdrop-blur-xs text-pink-300 text-[11px] font-bold tracking-wide uppercase shadow-xs">
+                          <span className="px-2.5 py-1 rounded-lg bg-[var(--school-primary,#7a2f4a)]/90 backdrop-blur-xs text-pink-300 text-[11px] font-bold tracking-wide uppercase shadow-xs">
                             {item.category}
                           </span>
                         </div>
@@ -769,7 +769,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
 
                     <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
                       <div>
-                        <h4 className="font-bold text-sm sm:text-base text-[var(--school-primary,#c2007f)] group-hover:text-pink-600 transition-colors line-clamp-1">
+                        <h4 className="font-bold text-sm sm:text-base text-[var(--school-primary,#7a2f4a)] group-hover:text-pink-600 transition-colors line-clamp-1">
                           {item.title}
                         </h4>
                         {item.caption && (
@@ -796,7 +796,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
         {/* 6. CONCISE FREQUENTLY ASKED QUESTIONS */}
         <section className="py-8 bg-slate-50/50 border-t border-slate-200/70">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h3 className="text-base sm:text-lg font-bold text-[var(--school-primary,#c2007f)] font-serif text-center mb-4">
+            <h3 className="text-base sm:text-lg font-bold text-[var(--school-primary,#7a2f4a)] font-serif text-center mb-4">
               Frequently Asked Questions
             </h3>
 
@@ -813,7 +813,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
                       onClick={() => toggleFaq(index)}
                       className="w-full p-3.5 sm:p-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors cursor-pointer"
                     >
-                      <span className="text-xs sm:text-sm font-bold text-[var(--school-primary,#c2007f)]">
+                      <span className="text-xs sm:text-sm font-bold text-[var(--school-primary,#7a2f4a)]">
                         {faq.q}
                       </span>
                       {isOpen ? (
@@ -894,7 +894,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
               </button>
               {activeLightboxItem.category && (
                 <div className="absolute top-3 left-3">
-                  <span className="px-3 py-1 rounded-xl bg-[var(--school-primary,#c2007f)]/90 text-pink-300 text-xs font-bold uppercase tracking-wider">
+                  <span className="px-3 py-1 rounded-xl bg-[var(--school-primary,#7a2f4a)]/90 text-pink-300 text-xs font-bold uppercase tracking-wider">
                     {activeLightboxItem.category}
                   </span>
                 </div>
@@ -903,7 +903,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
 
             <div className="p-5 sm:p-6 space-y-2 overflow-y-auto">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-lg sm:text-xl font-black text-[var(--school-primary,#c2007f)]">
+                <h3 className="text-lg sm:text-xl font-black text-[var(--school-primary,#7a2f4a)]">
                   {activeLightboxItem.title}
                 </h3>
                 {activeLightboxItem.date && (

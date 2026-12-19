@@ -98,9 +98,9 @@ export const DEFAULT_SCHOOL_CONFIG: SchoolTemplateConfig = {
   stampLogoUrl: '/school-logo.png',
   stampTopText: 'COMPREHENSIVE NURSERY SCHOOL',
   stampBottomText: 'OFFICIAL SEAL • KNOWLEDGE IS POWER',
-  primaryColor: '#c2007f',
+  primaryColor: '#7a2f4a',
   secondaryColor: '#0b0b0b',
-  accentColor: '#e6159a',
+  accentColor: '#a84a69',
   websiteUrl: '',
   studentIdPrefixPrimary: 'CNS',
   studentIdPrefixSecondary: 'CNS',
@@ -135,7 +135,7 @@ export function sanitizeHexColor(value: string | undefined, fallback: string): s
 }
 
 export function lightenHex(hex: string, amount = 0.08): string {
-  const clean = sanitizeHexColor(hex, '#c2007f').slice(1);
+  const clean = sanitizeHexColor(hex, '#7a2f4a').slice(1);
   const full =
     clean.length === 3
       ? clean
@@ -287,10 +287,11 @@ export function getActiveSchoolConfig(overrides?: Partial<SchoolTemplateConfig>)
       const parsed = JSON.parse(cached);
       // Automatically purge any stale branding cache from earlier legacy deployments
       if (
-        parsed.schoolName &&
-        (parsed.schoolName.includes('Supreme') ||
-          parsed.schoolName.includes('Eminent') ||
-          parsed.schoolName.includes('ERCA'))
+        (parsed.schoolName &&
+          (parsed.schoolName.includes('Supreme') ||
+            parsed.schoolName.includes('Eminent') ||
+            parsed.schoolName.includes('ERCA'))) ||
+        String(parsed.primaryColor || '').toLowerCase() === '#c2007f'
       ) {
         safeStorage.removeItem(BRANDING_STORAGE_KEY);
         safeStorage.removeItem(WEBSITE_CONFIG_CACHE_KEY);
