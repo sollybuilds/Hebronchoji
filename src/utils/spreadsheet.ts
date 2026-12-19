@@ -279,7 +279,7 @@ export async function parseStudentSpreadsheet(
       const priPrefix = (activeCfg.studentIdPrefixPrimary || 'CNS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'CNS';
       const secPrefix = (activeCfg.studentIdPrefixSecondary || 'DSS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'DSS';
       const randomSuffix = Math.floor(100 + Math.random() * 900);
-      studentId = isSecClass ? `${secPrefix}/${randomSuffix}` : `${priPrefix}/0${randomSuffix}`;
+      studentId = isSecClass ? `${secPrefix}/${new Date().getFullYear()}/SEC${randomSuffix}` : `${priPrefix}/${new Date().getFullYear()}/PRI${randomSuffix}`;
       warnings.push(`Row ${rowNum}: Student ID was missing for "${rawName}". Auto-assigned ID "${studentId}".`);
     } else {
       studentId = studentId.toUpperCase();

@@ -274,7 +274,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   autoComplete="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder={authRole === 'student' ? `e.g. ${priPrefix}/0001 or ${secPrefix}/0001` : 'Enter username'}
+                  placeholder={authRole === 'student' ? `e.g. ${priPrefix}/${new Date().getFullYear()}/PRI001 or ${secPrefix}/${new Date().getFullYear()}/SEC001` : 'Enter username'}
                   className={`block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-pink-500 focus:border-pink-500 ${
                     authRole === 'student' ? 'font-mono uppercase font-bold text-pink-950' : 'font-mono text-slate-900'
                   }`}

@@ -1362,8 +1362,8 @@ export const ClassRoster: React.FC<ClassRosterProps> = ({
                     onChange={(e) => setNewStudentId(e.target.value)}
                     placeholder={
                       FirebaseService.isSecondaryClass(currentTeacher.ClassAssigned)
-                        ? `e.g. ${activeSchool.studentIdPrefixSecondary || 'DSS'}/001`
-                        : `e.g. ${activeSchool.studentIdPrefixPrimary || 'CNS'}/0001`
+                        ? `e.g. ${activeSchool.studentIdPrefixSecondary || 'HCCS'}/${new Date().getFullYear()}/SEC001`
+                        : `e.g. ${activeSchool.studentIdPrefixPrimary || 'HCCS'}/${new Date().getFullYear()}/PRI001`
                     }
                     className="w-full text-xs font-mono font-bold text-slate-900 p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-slate-900 uppercase"
                   />

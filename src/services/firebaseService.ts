@@ -599,6 +599,26 @@ function getStudentDocId(studentId: string): string {
   return studentId.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
 }
 
+function getStudentIdSeries(isSecondary: boolean) {
+  const cfg = getActiveSchoolConfig();
+  const raw = (isSecondary ? cfg.studentIdPrefixSecondary : cfg.studentIdPrefixPrimary) || cfg.studentIdPrefixPrimary || STUDENT_ID_PREFIX;
+  const base = raw.toUpperCase().replace(/[^A-Z0-9]/g, '') || STUDENT_ID_PREFIX;
+  const year = new Date().getFullYear();
+  const tag = isSecondary ? 'SEC' : 'PRI';
+  const prefix = `${base}/${year}/${tag}`;
+  const regex = new RegExp(`^${base}[\\/\\-_\\s]+${year}[\\/\\-_\\s]+${tag}(\\d+)$`, 'i');
+  return {
+    base,
+    year,
+    tag,
+    prefix,
+    padLength: 3,
+    regex,
+    counterDocId: `student_id_counter_${tag.toLowerCase()}_${year}`,
+    format: (n: number) => `${prefix}${String(n).padStart(3, '0')}`
+  };
+}
+
 /**
  * Pure helper for previewing the next available Student ID.
  * - For Secondary classes (JSS 1-3, SSS 1-3, etc.):
@@ -607,17 +627,8 @@ function getStudentDocId(studentId: string): string {
  *   Recommends starting from CNS/0001 (or next highest CNS/XXXX, 4-digit padding).
  */
 export function getNextStudentIdPreview(students: { StudentID?: string }[], className?: string): string {
-  const activeCfg = getActiveSchoolConfig();
-  const primaryPrefix =
-    (activeCfg.studentIdPrefixPrimary || STUDENT_ID_PREFIX).toUpperCase().replace(/[^A-Z0-9]/g, '') ||
-    STUDENT_ID_PREFIX;
-  const secondaryPrefix =
-    (activeCfg.studentIdPrefixSecondary || SECONDARY_STUDENT_ID_PREFIX).toUpperCase().replace(/[^A-Z0-9]/g, '') ||
-    SECONDARY_STUDENT_ID_PREFIX;
-  const isSecondary = isSecondaryClass(className);
-  const prefix = isSecondary ? secondaryPrefix : primaryPrefix;
-  const padLength = isSecondary ? 3 : 4;
-  const regex = new RegExp(`^${prefix}[\\/\\-_\\s]+(\\d+)`, 'i');
+  const series = getStudentIdSeries(isSecondaryClass(className));
+  const regex = series.regex;
 
   let max = 0;
   if (Array.isArray(students)) {
@@ -633,7 +644,7 @@ export function getNextStudentIdPreview(students: { StudentID?: string }[], clas
       }
     }
   }
-  return `${prefix}/${String(max + 1).padStart(padLength, '0')}`;
+  return series.format(max + 1);
 }
 
 class StudentIdCollisionError extends Error {
@@ -672,25 +683,15 @@ export async function createStudentWithNextId(input: {
     };
   }
 
-  const activeCfg = getActiveSchoolConfig();
-  const primaryPrefix =
-    (activeCfg.studentIdPrefixPrimary || STUDENT_ID_PREFIX).toUpperCase().replace(/[^A-Z0-9]/g, '') ||
-    STUDENT_ID_PREFIX;
-  const secondaryPrefix =
-    (activeCfg.studentIdPrefixSecondary || SECONDARY_STUDENT_ID_PREFIX).toUpperCase().replace(/[^A-Z0-9]/g, '') ||
-    SECONDARY_STUDENT_ID_PREFIX;
   const isSecondary = isSecondaryClass(trimmedClass);
-  const prefix = isSecondary ? secondaryPrefix : primaryPrefix;
-  const padLength = isSecondary ? 3 : 4;
-  const regex = new RegExp(`^${prefix}[\\/\\-_\\s]+(\\d+)`, 'i');
+  const series = getStudentIdSeries(isSecondary);
+  const { prefix, regex } = series;
 
   let customId = (input.studentId || '').trim().toUpperCase();
 
-  // If registering a secondary student (JSS/SSS) and a stale primary default ID was passed,
-  // or registering a primary student and a stale secondary default ID was passed, auto-assign the proper prefix sequence
-  if (isSecondary && (new RegExp(`^${primaryPrefix}[\\/\\-_\\s]+\\d+$`, 'i').test(customId) || /^CNS[\/\-_\s]+\d+$/i.test(customId))) {
-    customId = '';
-  } else if (!isSecondary && (new RegExp(`^${secondaryPrefix}[\\/\\-_\\s]+\\d+$`, 'i').test(customId) || /^DSS[\/\-_\s]+\d+$/i.test(customId))) {
+  // Drop a suggested ID that belongs to the other series (e.g. a PRI ID while registering a secondary pupil)
+  const otherTag = isSecondary ? 'PRI' : 'SEC';
+  if (new RegExp(`[\\/\\-_\\s]${otherTag}\\d+$`, 'i').test(customId)) {
     customId = '';
   }
 
@@ -747,7 +748,7 @@ export async function createStudentWithNextId(input: {
     if (seqMatch) {
       const num = parseInt(seqMatch[1], 10);
       if (!isNaN(num)) {
-        const counterDocId = isSecondary ? 'student_id_counter_dss' : 'student_id_counter';
+        const counterDocId = series.counterDocId;
         const counterRef = doc(db, 'settings', counterDocId);
         try {
           const counterSnap = await getDoc(counterRef);
@@ -778,7 +779,7 @@ export async function createStudentWithNextId(input: {
 
   // 2. Otherwise auto-assign next ID from counter
   // Counter document ref: separate counters for secondary and primary
-  const counterDocId = isSecondary ? 'student_id_counter_dss' : 'student_id_counter';
+  const counterDocId = series.counterDocId;
   const counterRef = doc(db, 'settings', counterDocId);
 
   // 3. Fetch ALL students with getDocsFromServer, not cache.
@@ -815,7 +816,7 @@ export async function createStudentWithNextId(input: {
         const last = counterData ? Number(counterData.lastNumber) || 0 : 0;
         const next = Math.max(last, maxExisting) + 1;
         attemptedNext = next;
-        const id = `${prefix}/${String(next).padStart(padLength, '0')}`;
+        const id = series.format(next);
         const studentRef = doc(db, 'students', getStudentDocId(id));
 
         const studentSnap = await tx.get(studentRef);

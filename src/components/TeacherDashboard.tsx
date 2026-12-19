@@ -2757,8 +2757,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     onChange={(e) => setStudentFormId(e.target.value)}
                     placeholder={
                       FirebaseService.isSecondaryClass(currentTeacher.ClassAssigned)
-                        ? `e.g. ${activeSchool.studentIdPrefixSecondary || 'DSS'}/001`
-                        : `e.g. ${activeSchool.studentIdPrefixPrimary || 'CNS'}/0012`
+                        ? `e.g. ${activeSchool.studentIdPrefixSecondary || 'HCCS'}/${new Date().getFullYear()}/SEC001`
+                        : `e.g. ${activeSchool.studentIdPrefixPrimary || 'HCCS'}/${new Date().getFullYear()}/PRI001`
                     }
                     className={`w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono font-bold ${
                       editingStudent

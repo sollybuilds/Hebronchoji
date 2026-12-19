@@ -137,7 +137,7 @@ export const SchoolHomepage: React.FC<SchoolHomepageProps> = ({
   const phone = (config.phonePrimary || '').trim();
   const rawWa = (config.whatsAppNumber || config.phonePrimary || '').replace(/\D/g, '');
   const cleanWa = rawWa.startsWith('0') ? '234' + rawWa.slice(1) : rawWa;
-  const sampleStudentId = `${config.studentIdPrefixPrimary || 'CNS'}/0001`;
+  const sampleStudentId = `${config.studentIdPrefixPrimary || 'HCCS'}/${new Date().getFullYear()}/PRI001`;
 
   const getWhatsAppLink = (customText?: string) => {
     if (!cleanWa) return '#';
