@@ -136,8 +136,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const activeSchool = websiteConfig
     ? getActiveSchoolConfig(websiteConfig)
     : getActiveSchoolConfig();
-  const priPrefix = activeSchool.studentIdPrefixPrimary || 'CNS';
-  const secPrefix = activeSchool.studentIdPrefixSecondary || 'DSS';
+  const priPrefix = activeSchool.studentIdPrefixPrimary || 'HCCS';
+  const secPrefix = activeSchool.studentIdPrefixSecondary || 'HCCS';
 
   return (
     <div className="min-h-[85vh] flex flex-col justify-center py-6 sm:py-8 sm:px-6 lg:px-8 select-none">

@@ -46,7 +46,7 @@ import {
   OfflineQueueItem
 } from '../utils/offlineQueue';
 
-export const STUDENT_ID_PREFIX = 'CNS';
+export const STUDENT_ID_PREFIX = 'HCCS';
 export const SECONDARY_STUDENT_ID_PREFIX = 'DSS';
 
 export function isSecondaryClass(className?: string): boolean {
@@ -7396,7 +7396,7 @@ export async function authenticateStudent(
         return { ok: false, message: 'Incorrect password entered. Please check your password and try again.' };
       }
       if (rpcRes.reason === 'not_found') {
-        const prefix = (getActiveSchoolConfig().studentIdPrefixPrimary || 'CNS').toUpperCase();
+        const prefix = (getActiveSchoolConfig().studentIdPrefixPrimary || 'HCCS').toUpperCase();
         return {
           ok: false,
           message: `Student account not found. Please verify your Student ID (e.g., ${prefix}/2026/001).`
@@ -7413,7 +7413,7 @@ export async function authenticateStudent(
   });
 
   if (!matchedStudent) {
-    const prefix = (getActiveSchoolConfig().studentIdPrefixPrimary || 'CNS').toUpperCase();
+    const prefix = (getActiveSchoolConfig().studentIdPrefixPrimary || 'HCCS').toUpperCase();
     return {
       ok: false,
       message: `Student account not found. Please verify your Student ID (e.g., ${prefix}/2026/001).`

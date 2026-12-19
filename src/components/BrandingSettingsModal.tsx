@@ -64,8 +64,8 @@ function buildInitialFormData(websiteConfig?: WebsiteConfig): SchoolTemplateConf
     secondaryColor: sanitizeHexColor(websiteConfig?.secondaryColor || active.secondaryColor, DEFAULT_SCHOOL_CONFIG.secondaryColor),
     accentColor: sanitizeHexColor(websiteConfig?.accentColor || active.accentColor, DEFAULT_SCHOOL_CONFIG.accentColor),
     websiteUrl: websiteConfig?.websiteUrl || active.websiteUrl || '',
-    studentIdPrefixPrimary: websiteConfig?.studentIdPrefixPrimary || active.studentIdPrefixPrimary || 'CNS',
-    studentIdPrefixSecondary: websiteConfig?.studentIdPrefixSecondary || active.studentIdPrefixSecondary || 'DSS',
+    studentIdPrefixPrimary: websiteConfig?.studentIdPrefixPrimary || active.studentIdPrefixPrimary || 'HCCS',
+    studentIdPrefixSecondary: websiteConfig?.studentIdPrefixSecondary || active.studentIdPrefixSecondary || 'HCCS',
     campusAddress: websiteConfig?.campusAddress || active.campusAddress || '',
     cityState: websiteConfig?.cityState || active.cityState || '',
     country: websiteConfig?.country || active.country || 'Nigeria',
@@ -220,8 +220,8 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
       secondaryColor: sanitizedSecondary,
       accentColor: sanitizedAccent,
       websiteUrl: (formData.websiteUrl || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
-      studentIdPrefixPrimary: (formData.studentIdPrefixPrimary || 'CNS').trim().toUpperCase(),
-      studentIdPrefixSecondary: (formData.studentIdPrefixSecondary || 'DSS').trim().toUpperCase(),
+      studentIdPrefixPrimary: (formData.studentIdPrefixPrimary || 'HCCS').trim().toUpperCase(),
+      studentIdPrefixSecondary: (formData.studentIdPrefixSecondary || 'HCCS').trim().toUpperCase(),
       campusAddress: (formData.campusAddress || '').trim(),
       cityState: (formData.cityState || '').trim(),
       country: (formData.country || 'Nigeria').trim(),
@@ -533,9 +533,9 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                     </label>
                     <input
                       type="text"
-                      value={formData.studentIdPrefixPrimary || 'CNS'}
+                      value={formData.studentIdPrefixPrimary || 'HCCS'}
                       onChange={(e) => handleFieldChange('studentIdPrefixPrimary', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                      placeholder="CNS"
+                      placeholder="HCCS"
                       className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-pink-400"
                     />
                   </div>
@@ -545,7 +545,7 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                     </label>
                     <input
                       type="text"
-                      value={formData.studentIdPrefixSecondary || 'DSS'}
+                      value={formData.studentIdPrefixSecondary || 'HCCS'}
                       onChange={(e) => handleFieldChange('studentIdPrefixSecondary', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                       placeholder="DSS"
                       className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-pink-400"

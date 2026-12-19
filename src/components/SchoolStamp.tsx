@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { getActiveSchoolConfig, sanitizeHexColor } from '../config/schoolConfig';
 
 interface SchoolStampProps {
@@ -20,7 +20,14 @@ export const SchoolStamp: React.FC<SchoolStampProps> = ({
   bottomText,
   color,
 }) => {
+  const [, setBrandingVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setBrandingVersion((v) => v + 1);
+    window.addEventListener('school_branding_updated', refresh);
+    return () => window.removeEventListener('school_branding_updated', refresh);
+  }, []);
   const activeConfig = getActiveSchoolConfig();
+  const stampLogo = activeConfig.stampLogoUrl || activeConfig.logoUrl;
   const stampColor = sanitizeHexColor(color || activeConfig.primaryColor, '#1e3a8a');
   const rawTopText = (schoolName || activeConfig.stampTopText || activeConfig.schoolName).toUpperCase();
   const rawBottomText = (bottomText || activeConfig.stampBottomText || activeConfig.motto || 'OFFICIAL SEAL • APPROVED').toUpperCase();
@@ -127,6 +134,18 @@ export const SchoolStamp: React.FC<SchoolStampProps> = ({
             {rawBottomText}
           </textPath>
         </text>
+
+        {stampLogo && (
+          <image
+            href={stampLogo}
+            x="92"
+            y="30"
+            width="56"
+            height="56"
+            opacity="0.18"
+            preserveAspectRatio="xMidYMid meet"
+          />
+        )}
 
         {/* Inner Stamp Center Area */}
         <g transform="translate(0, 0)">

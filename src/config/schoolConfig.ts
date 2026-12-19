@@ -91,7 +91,7 @@ export const DEFAULT_SCHOOL_CONFIG: SchoolTemplateConfig = {
   schoolId: 'comprehensive-nursery',
   schoolName: 'Comprehensive Nursery School',
   shortName: 'Comprehensive Nursery School',
-  acronym: 'CNS',
+  acronym: 'HCCS',
   motto: 'Knowledge is Power',
   subMotto: 'Knowledge is Power',
   logoUrl: '/school-logo.png',

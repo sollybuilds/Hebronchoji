@@ -165,7 +165,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     () => getActiveSchoolConfig(localWebsiteConfig),
     [localWebsiteConfig]
   );
-  const primaryIdPrefix = (activeSchoolConfig.studentIdPrefixPrimary || 'CNS').toUpperCase();
+  const primaryIdPrefix = (activeSchoolConfig.studentIdPrefixPrimary || 'HCCS').toUpperCase();
   const secondaryIdPrefix = (activeSchoolConfig.studentIdPrefixSecondary || 'DSS').toUpperCase();
 
   // Facilities tab state

@@ -468,16 +468,16 @@ export function getSchoolIdPrefix(className?: string): string {
         c.startsWith('SSS') ||
         c.includes('SENIOR')
       ) {
-        const secPrefix = (active.studentIdPrefixSecondary || 'DSS').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        return secPrefix || 'DSS';
+        const secPrefix = (active.studentIdPrefixSecondary || 'HCCS').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        return secPrefix || 'HCCS';
       }
     }
     const configuredPrimary = (active.studentIdPrefixPrimary || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (configuredPrimary) return configuredPrimary;
-    const prefix = (active.acronym || active.shortName || 'CNS').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const prefix = (active.acronym || active.shortName || 'HCCS').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (prefix && prefix !== 'DGS' && prefix !== 'SCH') return prefix;
   } catch {}
-  return 'CNS';
+  return 'HCCS';
 }
 
 /**

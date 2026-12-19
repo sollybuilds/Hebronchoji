@@ -276,8 +276,8 @@ export async function parseStudentSpreadsheet(
     if (!studentId) {
       // Auto-generate temporary student ID if missing using configured primary/secondary prefix
       const activeCfg = getActiveSchoolConfig();
-      const priPrefix = (activeCfg.studentIdPrefixPrimary || 'CNS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'CNS';
-      const secPrefix = (activeCfg.studentIdPrefixSecondary || 'DSS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'DSS';
+      const priPrefix = (activeCfg.studentIdPrefixPrimary || 'HCCS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'HCCS';
+      const secPrefix = (activeCfg.studentIdPrefixSecondary || 'HCCS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'HCCS';
       const randomSuffix = Math.floor(100 + Math.random() * 900);
       studentId = isSecClass ? `${secPrefix}/${new Date().getFullYear()}/SEC${randomSuffix}` : `${priPrefix}/${new Date().getFullYear()}/PRI${randomSuffix}`;
       warnings.push(`Row ${rowNum}: Student ID was missing for "${rawName}". Auto-assigned ID "${studentId}".`);
@@ -341,8 +341,8 @@ export function downloadStudentTemplateXLSX(availableClasses: string[] = []): vo
   // Sheet 1: Template data
   const activeSchool = getActiveSchoolConfig();
   const schoolSlug = (activeSchool.acronym || activeSchool.shortName || 'school').toLowerCase().replace(/[^a-z0-9]/g, '_');
-  const priPrefix = (activeSchool.studentIdPrefixPrimary || 'CNS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'CNS';
-  const secPrefix = (activeSchool.studentIdPrefixSecondary || 'DSS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'DSS';
+  const priPrefix = (activeSchool.studentIdPrefixPrimary || 'HCCS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'HCCS';
+  const secPrefix = (activeSchool.studentIdPrefixSecondary || 'HCCS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'HCCS';
 
   const templateHeaders = [
     `${priPrefix} ID (Primary/Nursery)`,
@@ -445,8 +445,8 @@ export function exportStudentsToXLSX(
 ): void {
   const activeSchool = getActiveSchoolConfig();
   const schoolSlug = (activeSchool.acronym || activeSchool.shortName || 'school').toLowerCase().replace(/[^a-z0-9]/g, '_');
-  const priPrefix = (activeSchool.studentIdPrefixPrimary || 'CNS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'CNS';
-  const secPrefix = (activeSchool.studentIdPrefixSecondary || 'DSS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'DSS';
+  const priPrefix = (activeSchool.studentIdPrefixPrimary || 'HCCS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'HCCS';
+  const secPrefix = (activeSchool.studentIdPrefixSecondary || 'HCCS').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'HCCS';
   const targetFileName = fileName || `${schoolSlug}_students_roster`;
   const wb = XLSX.utils.book_new();
 
@@ -474,7 +474,7 @@ export function exportStudentsToXLSX(
       c.startsWith('SSS') ||
       c.includes('SENIOR') ||
       s.StudentID.trim().toUpperCase().startsWith(secPrefix) ||
-      s.StudentID.trim().toUpperCase().startsWith('DSS');
+      s.StudentID.trim().toUpperCase().startsWith('HCCS');
 
     return [
       !isSec ? s.StudentID : '',

@@ -43,8 +43,8 @@ export const StudentSpreadsheetUpload: React.FC<StudentSpreadsheetUploadProps> =
   isModal = false
 }) => {
   const activeSchool = getActiveSchoolConfig();
-  const primaryIdPrefix = (activeSchool.studentIdPrefixPrimary || 'CNS').toUpperCase();
-  const secondaryIdPrefix = (activeSchool.studentIdPrefixSecondary || 'DSS').toUpperCase();
+  const primaryIdPrefix = (activeSchool.studentIdPrefixPrimary || 'HCCS').toUpperCase();
+  const secondaryIdPrefix = (activeSchool.studentIdPrefixSecondary || 'HCCS').toUpperCase();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [parseResult, setParseResult] = useState<SpreadsheetParseResult | null>(null);
@@ -607,7 +607,7 @@ export const StudentSpreadsheetUpload: React.FC<StudentSpreadsheetUploadProps> =
                       const isSec =
                         FirebaseService.isSecondaryClass(st.Class) ||
                         st.StudentID.trim().toUpperCase().startsWith(secondaryIdPrefix) ||
-                        st.StudentID.trim().toUpperCase().startsWith('DSS');
+                        st.StudentID.trim().toUpperCase().startsWith('HCCS');
 
                       return (
                         <tr key={st.StudentID + idx} className="hover:bg-slate-50">
