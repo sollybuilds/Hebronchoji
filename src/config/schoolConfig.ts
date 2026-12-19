@@ -123,6 +123,33 @@ export const DEFAULT_SCHOOL_CONFIG: SchoolTemplateConfig = {
     'Hebron Choji Comprehensive School is dedicated to giving every child a strong start with quality nursery and early-years education, moral discipline, and a love of learning.'
 };
 
+const LEGACY_SCHOOL_NAMES = new Set([
+  'comprehensive nursery school',
+  'hebron choji comprehensive high school'
+]);
+
+function normalizeSchoolIdentity(config: SchoolTemplateConfig): SchoolTemplateConfig {
+  const normalizeName = (value: string) =>
+    LEGACY_SCHOOL_NAMES.has(value.trim().toLowerCase()) ? DEFAULT_SCHOOL_CONFIG.schoolName : value;
+
+  const normalizeWelcomeHeadline = (value: string) => {
+    const match = value.trim().match(/^Welcome to (.+)$/i);
+    if (!match || !LEGACY_SCHOOL_NAMES.has(match[1].trim().toLowerCase())) return value;
+    return DEFAULT_SCHOOL_CONFIG.welcomeHeadline;
+  };
+
+  return {
+    ...config,
+    schoolName: normalizeName(config.schoolName),
+    shortName: normalizeName(config.shortName),
+    portalTitle: normalizeName(config.portalTitle.replace(/ Academic Portal$/i, '')) === DEFAULT_SCHOOL_CONFIG.schoolName
+      ? DEFAULT_SCHOOL_CONFIG.portalTitle
+      : config.portalTitle,
+    stampTopText: normalizeName(config.stampTopText).toUpperCase(),
+    welcomeHeadline: normalizeWelcomeHeadline(config.welcomeHeadline)
+  };
+}
+
 export const BRANDING_STORAGE_KEY = 'school_branding_config';
 export const WEBSITE_CONFIG_CACHE_KEY = 'school_portal_website_cache';
 export const LEGACY_WEBSITE_CACHE_KEY = 'school_website_config_cache';
@@ -398,6 +425,8 @@ export function getActiveSchoolConfig(overrides?: Partial<SchoolTemplateConfig>)
       }
     }
   }
+
+  Object.assign(resolved, normalizeSchoolIdentity(resolved));
 
   // Sanitize colour fields
   resolved.primaryColor = sanitizeHexColor(resolved.primaryColor, DEFAULT_SCHOOL_CONFIG.primaryColor);
