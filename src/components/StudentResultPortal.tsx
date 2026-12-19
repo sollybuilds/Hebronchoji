@@ -54,7 +54,7 @@ export const StudentResultPortal: React.FC<StudentResultPortalProps> = ({
         <div className="flex justify-start">
           <button
             onClick={onBackToHome}
-            className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[var(--school-primary,#7a2f4a)] bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl border border-slate-300 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[var(--school-primary,#5e2b43)] bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl border border-slate-300 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-blue-700" />
             <span>Back to School Homepage</span>
@@ -83,7 +83,7 @@ export const StudentResultPortal: React.FC<StudentResultPortalProps> = ({
         </div>
 
         {/* School Name & Titles */}
-        <h1 className="text-xl sm:text-3xl md:text-4xl font-black text-[var(--school-primary,#7a2f4a)] tracking-tight uppercase font-serif break-words leading-tight px-2">
+        <h1 className="text-xl sm:text-3xl md:text-4xl font-black text-[var(--school-primary,#5e2b43)] tracking-tight uppercase font-serif break-words leading-tight px-2">
           {activeSchool.schoolName}
         </h1>
 
@@ -124,10 +124,10 @@ export const StudentResultPortal: React.FC<StudentResultPortalProps> = ({
           {/* 2. Staff & Admin Portal Card */}
           <div className="bg-slate-50 border-2 border-slate-200 hover:border-blue-700 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-all">
             <div>
-              <div className="w-10 h-10 rounded-xl bg-[var(--school-primary,#7a2f4a)] text-pink-400 flex items-center justify-center font-bold mb-3 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-[var(--school-primary,#5e2b43)] text-pink-400 flex items-center justify-center font-bold mb-3 shadow-xs">
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <h2 className="text-lg font-black text-[var(--school-primary,#7a2f4a)]">Staff &amp; Admin Portal</h2>
+              <h2 className="text-lg font-black text-[var(--school-primary,#5e2b43)]">Staff &amp; Admin Portal</h2>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                 Dedicated gateway for teachers and administrators to manage continuous assessments, student scores, and records.
               </p>
@@ -136,7 +136,7 @@ export const StudentResultPortal: React.FC<StudentResultPortalProps> = ({
             <button
               id="staff-portal-login-btn"
               onClick={onOpenStaffLogin}
-              className="mt-5 w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-[var(--school-primary,#7a2f4a)] hover:bg-[var(--school-primary-hover,#132c57)] border border-white/10 shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider"
+              className="mt-5 w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-[var(--school-primary,#5e2b43)] hover:bg-[var(--school-primary-hover,#132c57)] border border-white/10 shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider"
             >
               <ShieldCheck className="w-4 h-4 text-pink-400" />
               <span>Staff Login</span>
@@ -147,7 +147,7 @@ export const StudentResultPortal: React.FC<StudentResultPortalProps> = ({
       </div>
 
       {/* School Contact & Address Footer Card */}
-      <div className="bg-[var(--school-primary,#7a2f4a)] border border-white/10 rounded-2xl p-6 text-white text-xs shadow-md">
+      <div className="bg-[var(--school-primary,#5e2b43)] border border-white/10 rounded-2xl p-6 text-white text-xs shadow-md">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <SchoolLogo size="lg" src={activeSchool.logoUrl} alt={activeSchool.schoolName} className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 object-contain" />

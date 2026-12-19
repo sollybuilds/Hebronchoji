@@ -39,7 +39,7 @@ const COLOR_PRESETS: Array<{
   secondaryColor: string;
   accentColor: string;
 }> = [
-  { label: 'Comprehensive Pink & Black', primaryColor: '#7a2f4a', secondaryColor: '#0b0b0b', accentColor: '#a84a69' },
+  { label: 'Comprehensive Pink & Black', primaryColor: '#5e2b43', secondaryColor: '#0b0b0b', accentColor: '#a84a69' },
   { label: 'Royal Emerald & Gold', primaryColor: '#064e3b', secondaryColor: '#022c22', accentColor: '#fbbf24' },
   { label: 'Crimson Heritage', primaryColor: '#7f1d1d', secondaryColor: '#450a0a', accentColor: '#a84a69' },
   { label: 'Oxford Cobalt & Sky', primaryColor: '#1e3a8a', secondaryColor: '#0f172a', accentColor: '#38bdf8' },
@@ -601,7 +601,7 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                         type="text"
                         value={formData.primaryColor}
                         onChange={(e) => handleFieldChange('primaryColor', e.target.value)}
-                        placeholder="#7a2f4a"
+                        placeholder="#5e2b43"
                         className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-pink-400"
                       />
                     </div>
@@ -684,7 +684,7 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                 <div
                   className="rounded-xl p-4 border border-white/10 flex flex-wrap items-center justify-between gap-3"
                   style={{
-                    background: `linear-gradient(135deg, ${sanitizeHexColor(formData.secondaryColor, '#0b0b0b')}, ${sanitizeHexColor(formData.primaryColor, '#7a2f4a')})`
+                    background: `linear-gradient(135deg, ${sanitizeHexColor(formData.secondaryColor, '#0b0b0b')}, ${sanitizeHexColor(formData.primaryColor, '#5e2b43')})`
                   }}
                 >
                   <div>
@@ -949,21 +949,21 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                   <div
                     className="w-44 h-28 rounded-full border-4 border-dashed p-1 flex items-center justify-center shadow-sm relative select-none"
                     style={{
-                      borderColor: sanitizeHexColor(formData.primaryColor, '#7a2f4a'),
-                      color: sanitizeHexColor(formData.primaryColor, '#7a2f4a'),
+                      borderColor: sanitizeHexColor(formData.primaryColor, '#5e2b43'),
+                      color: sanitizeHexColor(formData.primaryColor, '#5e2b43'),
                       backgroundColor: 'rgba(248, 250, 252, 0.7)'
                     }}
                   >
                     <div
                       className="w-full h-full rounded-full border-2 flex flex-col items-center justify-center p-2 text-center"
-                      style={{ borderColor: sanitizeHexColor(formData.primaryColor, '#7a2f4a') }}
+                      style={{ borderColor: sanitizeHexColor(formData.primaryColor, '#5e2b43') }}
                     >
                       <span className="text-[8px] font-black tracking-tight uppercase leading-tight">
                         {formData.stampTopText || formData.schoolName || 'OFFICIAL SCHOOL SEAL'}
                       </span>
                       <div
                         className="w-7 h-7 my-1 rounded-full border flex items-center justify-center"
-                        style={{ borderColor: sanitizeHexColor(formData.primaryColor, '#7a2f4a') }}
+                        style={{ borderColor: sanitizeHexColor(formData.primaryColor, '#5e2b43') }}
                       >
                         <Stamp className="w-3.5 h-3.5" />
                       </div>

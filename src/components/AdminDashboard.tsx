@@ -3699,7 +3699,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       type="file"
                       accept="image/*"
                       onChange={(e) => handleFacilityImageUpload(e)}
-                      className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[var(--school-primary,#7a2f4a)] file:text-white hover:file:bg-[var(--school-primary-hover,#132c57)] cursor-pointer"
+                      className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[var(--school-primary,#5e2b43)] file:text-white hover:file:bg-[var(--school-primary-hover,#132c57)] cursor-pointer"
                     />
                   </div>
                 </div>
@@ -4218,7 +4218,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         type="file"
                         accept="image/*"
                         onChange={(e) => handleGalleryPhotoUpload(e)}
-                        className="block w-full text-xs text-slate-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[var(--school-primary,#7a2f4a)] file:text-white hover:file:bg-[var(--school-primary-hover,#132c57)] cursor-pointer"
+                        className="block w-full text-xs text-slate-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[var(--school-primary,#5e2b43)] file:text-white hover:file:bg-[var(--school-primary-hover,#132c57)] cursor-pointer"
                       />
                     </div>
                   </div>

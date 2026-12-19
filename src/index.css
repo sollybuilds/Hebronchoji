@@ -111,26 +111,26 @@
 }
 
 @theme {
-  --color-pink-50: #fbf1f4;
-  --color-pink-100: #f6e0e7;
-  --color-pink-200: #ecc4d0;
-  --color-pink-300: #dc9bb0;
-  --color-pink-400: #c46c88;
-  --color-pink-500: #a84a69;
-  --color-pink-600: #8c3a56;
-  --color-pink-700: #722e46;
-  --color-pink-800: #5c283b;
-  --color-pink-900: #4a2231;
-  --color-pink-950: #2a0f1a;
-  --color-fuchsia-50: #fbf1f4;
-  --color-fuchsia-100: #f6e0e7;
-  --color-fuchsia-200: #ecc4d0;
-  --color-fuchsia-300: #dc9bb0;
-  --color-fuchsia-400: #c46c88;
-  --color-fuchsia-500: #a84a69;
-  --color-fuchsia-600: #8c3a56;
-  --color-fuchsia-700: #722e46;
-  --color-fuchsia-800: #5c283b;
-  --color-fuchsia-900: #4a2231;
-  --color-fuchsia-950: #2a0f1a;
+  --color-pink-50: #f6f0f2;
+  --color-pink-100: #ebdde2;
+  --color-pink-200: #d9c0ca;
+  --color-pink-300: #c29aa9;
+  --color-pink-400: #a8738a;
+  --color-pink-500: #8a566c;
+  --color-pink-600: #70435a;
+  --color-pink-700: #5a3548;
+  --color-pink-800: #46293a;
+  --color-pink-900: #331d2a;
+  --color-pink-950: #1c0f17;
+  --color-fuchsia-50: #f6f0f2;
+  --color-fuchsia-100: #ebdde2;
+  --color-fuchsia-200: #d9c0ca;
+  --color-fuchsia-300: #c29aa9;
+  --color-fuchsia-400: #a8738a;
+  --color-fuchsia-500: #8a566c;
+  --color-fuchsia-600: #70435a;
+  --color-fuchsia-700: #5a3548;
+  --color-fuchsia-800: #46293a;
+  --color-fuchsia-900: #331d2a;
+  --color-fuchsia-950: #1c0f17;
 }

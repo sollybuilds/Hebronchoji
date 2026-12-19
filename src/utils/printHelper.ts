@@ -10,7 +10,7 @@ const PRINT_FRAME_ID = 'school-portal-print-isolation-frame';
 
 const buildActiveSchoolPrintThemeCss = () => {
   const active = getActiveSchoolConfig();
-  const primary = sanitizeHexColor(active.primaryColor, '#7a2f4a');
+  const primary = sanitizeHexColor(active.primaryColor, '#5e2b43');
   const secondary = sanitizeHexColor(active.secondaryColor, '#0b0b0b');
   const accent = sanitizeHexColor(active.accentColor, '#a84a69');
   return `:root {

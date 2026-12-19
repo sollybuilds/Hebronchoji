@@ -98,19 +98,19 @@ export const DEFAULT_SCHOOL_CONFIG: SchoolTemplateConfig = {
   stampLogoUrl: '/school-logo.png',
   stampTopText: 'COMPREHENSIVE NURSERY SCHOOL',
   stampBottomText: 'OFFICIAL SEAL • KNOWLEDGE IS POWER',
-  primaryColor: '#7a2f4a',
-  secondaryColor: '#0b0b0b',
-  accentColor: '#a84a69',
+  primaryColor: '#5e2b43',
+  secondaryColor: '#140b10',
+  accentColor: '#a8738a',
   websiteUrl: '',
   studentIdPrefixPrimary: 'CNS',
   studentIdPrefixSecondary: 'CNS',
-  campusAddress: '',
+  campusAddress: 'Chungben Nyango Gyel',
   cityState: '',
   country: 'Nigeria',
-  phonePrimary: '',
+  phonePrimary: '0703 005 9800',
   phoneSecondary: '',
   emailContact: '',
-  whatsAppNumber: '',
+  whatsAppNumber: '0703 005 9800',
   visitingHours: 'Monday – Friday: 7:30 AM – 4:30 PM (Administrative Enquiries)',
   admissionStatus: 'Admissions Ongoing for Current Academic Session',
   principalName: 'The Principal',
@@ -135,7 +135,7 @@ export function sanitizeHexColor(value: string | undefined, fallback: string): s
 }
 
 export function lightenHex(hex: string, amount = 0.08): string {
-  const clean = sanitizeHexColor(hex, '#7a2f4a').slice(1);
+  const clean = sanitizeHexColor(hex, '#5e2b43').slice(1);
   const full =
     clean.length === 3
       ? clean
