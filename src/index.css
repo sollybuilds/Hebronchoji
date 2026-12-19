@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@layer base {
+  html, body {
+    font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    overscroll-behavior-y: none;
+  }
+
+  .pb-safe { padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px); }
+  .pb-safe-nav { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); }
+  .pt-safe { padding-top: max(env(safe-area-inset-top, 0px), 0px); }
+  .mb-safe { margin-bottom: env(safe-area-inset-bottom, 16px); }
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+
+.touch-active { transition: transform 0.1s ease, opacity 0.1s ease; }
+.touch-active:active { transform: scale(0.97); opacity: 0.9; }
+
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+
+  html, body {
+    background: #fff !important;
+    color: #000 !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body:has(#report-card-modal-backdrop) > #root,
+  body.report-card-modal-open > #root,
+  body.printing-report-card > #root { display: none !important; }
+
+  nav, header, footer, aside, .no-print, .no-print *, button,
+  [role="button"] { display: none !important; }
+
+  #root, main {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  #report-card-modal-backdrop,
+  #report-card-modal-container {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    max-width: none !important;
+  }
+
+  [id^="printable-report-sheet"] {
+    width: 210mm !important;
+    max-width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  #printable-class-summary,
+  #printable-master-broadsheet,
+  #printable-teacher-broadsheet {
+    width: 210mm !important;
+    max-width: 210mm !important;
+    padding: 4mm 5mm !important;
+    box-sizing: border-box !important;
+    margin: 0 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    page-break-before: avoid !important;
+    break-before: avoid !important;
+  }
+
+  img:not([id^="printable-report-sheet"] img):not(#printable-teacher-broadsheet img):not(#printable-class-summary img):not(#printable-master-broadsheet img) {
+    display: none !important;
+  }
+
+  table { page-break-inside: auto; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+}
