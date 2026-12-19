@@ -1,8 +1,8 @@
 {
   "id": "/school-portal-v1",
-  "name": "Comprehensive Nursery School Portal",
-  "short_name": "Comprehensive Schools",
-  "description": "Comprehensive Nursery School — Continuous Assessment, Student Result Portal and Comprehensive School Management System. Motto: Knowledge is Power.",
+  "name": "Hebron Choji Comprehensive School Portal",
+  "short_name": "Hebron Choji",
+  "description": "Hebron Choji Comprehensive School — Continuous Assessment, Student Result Portal and Comprehensive School Management System. Motto: Knowledge is Power.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",

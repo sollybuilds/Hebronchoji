@@ -12,7 +12,7 @@
  * 1. Set `VITE_SCHOOL_*` environment variables in Vercel (or `.env`), OR
  * 2. Customize settings live via Admin Dashboard -> School Settings
  *    (saved persistently to the school's dedicated Supabase database), OR
- * 3. Update `DEFAULT_SCHOOL_CONFIG` below (Comprehensive Nursery School is
+ * 3. Update `DEFAULT_SCHOOL_CONFIG` below (Hebron Choji Comprehensive School is
  *    preserved as the default configuration).
  */
 
@@ -85,18 +85,18 @@ export interface SchoolTemplateConfig {
 
 /**
  * DEFAULT TEMPLATE PRESET
- * Comprehensive Nursery School' existing identity is preserved as the default.
+ * Hebron Choji Comprehensive School' existing identity is preserved as the default.
  */
 export const DEFAULT_SCHOOL_CONFIG: SchoolTemplateConfig = {
-  schoolId: 'comprehensive-nursery',
-  schoolName: 'Comprehensive Nursery School',
-  shortName: 'Comprehensive Nursery School',
+  schoolId: 'hebron-choji-comprehensive',
+  schoolName: 'Hebron Choji Comprehensive School',
+  shortName: 'Hebron Choji Comprehensive School',
   acronym: 'HCCS',
   motto: 'Knowledge is Power',
   subMotto: 'Knowledge is Power',
   logoUrl: '/school-logo.png',
   stampLogoUrl: '/school-logo.png',
-  stampTopText: 'COMPREHENSIVE NURSERY SCHOOL',
+  stampTopText: 'HEBRON CHOJI COMPREHENSIVE SCHOOL',
   stampBottomText: 'OFFICIAL SEAL • KNOWLEDGE IS POWER',
   primaryColor: '#5e2b43',
   secondaryColor: '#140b10',
@@ -115,12 +115,12 @@ export const DEFAULT_SCHOOL_CONFIG: SchoolTemplateConfig = {
   admissionStatus: 'Admissions Ongoing for Current Academic Session',
   principalName: 'The Principal',
   principalTitle: 'Principal / Administrator',
-  portalTitle: 'Comprehensive Nursery School Academic Portal',
-  welcomeHeadline: 'Welcome to Comprehensive Nursery School',
+  portalTitle: 'Hebron Choji Comprehensive School Academic Portal',
+  welcomeHeadline: 'Welcome to Hebron Choji Comprehensive School',
   welcomeSubheadline:
     'Knowledge is Power: nurturing young minds through quality early learning, good character, and excellence.',
   aboutText:
-    'Comprehensive Nursery School is dedicated to giving every child a strong start with quality nursery and early-years education, moral discipline, and a love of learning.'
+    'Hebron Choji Comprehensive School is dedicated to giving every child a strong start with quality nursery and early-years education, moral discipline, and a love of learning.'
 };
 
 export const BRANDING_STORAGE_KEY = 'school_branding_config';
@@ -264,7 +264,7 @@ export function getEnvSchoolOverrides(): Partial<SchoolTemplateConfig> {
 
 /**
  * Resolves the active school configuration by merging:
- * 1. Default base config from this file (Comprehensive Nursery School is the default)
+ * 1. Default base config from this file (Hebron Choji Comprehensive School is the default)
  * 2. Optional build-time / runtime environment variables (`VITE_SCHOOL_*`)
  * 3. Saved dynamic CMS configuration from browser storage / Supabase if available
  * 4. Explicit component prop overrides
@@ -373,7 +373,8 @@ export function getActiveSchoolConfig(overrides?: Partial<SchoolTemplateConfig>)
         if (
           parsed.welcomeHeadline !== undefined &&
           parsed.welcomeHeadline !== '' &&
-          !parsed.welcomeHeadline.includes('Supreme')
+          !parsed.welcomeHeadline.includes('Supreme') &&
+          parsed.welcomeHeadline !== 'Welcome to Comprehensive Nursery School'
         ) {
           resolved.welcomeHeadline = parsed.welcomeHeadline;
         }
