@@ -40,7 +40,7 @@ function createWhiteLabelPlugin(env: Record<string, string>): Plugin {
       customLogo
   );
 
-  const schoolName = customSchoolName || 'Comprehensive Nursery School';
+  const schoolName = customSchoolName || 'Hebron Choji Comprehensive School';
   const shortName = customShortName || schoolName;
   const motto = customMotto || (hasCustomSchool ? 'Excellence, Integrity & Knowledge' : 'Knowledge is Power');
   const cityState = customCityState || (hasCustomSchool ? '' : 'Nigeria');
