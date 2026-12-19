@@ -1,0 +1,1481 @@
+# TASK: Bulk "Print All Report Cards" Feature (FINAL SPEC)
+
+You are working in an existing school result-management portal: Vite + React 19 +
+TypeScript (strict) + Tailwind 4 + lucide-react + qrcode.react (SVG) + Supabase
+behind `FirebaseService`. Do NOT rebuild existing files. This task adds:
+printing report cards for **every pupil in a class** in one print job (one A4
+page per pupil), from **ClassRoster** (teacher, own class) and **AdminDashboard**
+(admin). Output must be identical to what `StudentReportCardModal` shows for a
+single pupil — both use the same shared builder.
+
+---
+
+## GROUND TRUTH (existing app — treat as read-only unless told to edit)
+
+- All data access goes through `FirebaseService` in `src/services/firebaseService.ts`.
+- Types (`src/types.ts`): `Student {StudentID, FullName, Class, Gender, PhotoURL,
+  PassportUrl}`; `SubjectScore {StudentID, Term, Session, Subject, CA1, CA2, Exam,
+  Total}`; `StudentSummary {StudentID, Term, Session, DaysPresent, DaysOpened,
+  TeacherComment, PrincipalComment, AffectiveRatings, PromotionDecision,
+  NextTermBegins, VerificationToken, VerificationName}`; `SubjectRule {Level,
+  SubjectName, Class, isCore, isExcluded}`; `PublishedRecord {className, term,
+  session, isPublished}`; `ScoringConfig {maxCA1, maxCA2, maxExam, maxTotal}`;
+  `TermType = 'First Term' | 'Second Term' | 'Third Term'`; sessions like
+  `"2026/2027"`.
+- `src/components/ReportCardSheet.tsx` exports `ReportCardSheet` AND
+  `ReportCardSheetProps`. Import the props type directly.
+- `src/components/StudentReportCardModal.tsx` builds sheet props for ONE pupil
+  inline. KNOWN BUG: hooks after an early `return null`. You will fix it by
+  switching it to the shared builder.
+- `src/utils/grading.ts` exports: `getScoringConfig`,
+  `getAuthoritativeSubjectsForClass`, `getEffectiveSubjectsForStudent`,
+  `findScoreForSubject`, `getSubjectScoreTotal`, `getGradeAndRemark`,
+  `calculateStudentOverallAverage`, `computeClassRankings`,
+  `computeSubjectPositionsForStudent`, and matchers `isMatchingClass`,
+  `isMatchingStudentId`, `isMatchingTerm`, `isMatchingSession` (plus
+  `isMatchingSubject` — verify, see checklist).
+- `src/utils/reportRemarks.ts` exports `resolveRemark`, `getAutoTeacherRemark`,
+  `getAutoPrincipalRemark`.
+- `src/config/schoolConfig.ts` exports `getActiveSchoolConfig`,
+  `getReportCardWebsiteDisplay`.
+- `FirebaseService.ensureReportCardVerificationToken(studentId, session, term,
+  studentName)` returns the existing token or CREATES one (a DB write).
+- `FirebaseService.isClassResultPublished(className, term, session)` → boolean.
+- The app's print CSS hides the main app container while `document.body` has the
+  class `printing-report-card`. Do NOT edit `index.css` or `printHelper.ts`.
+
+## HARD RULES
+
+1. **NO religious-studies choice.** One general "CRS/IRS" subject with marks for
+   every pupil. NEVER call or import `getStudentReligiousStudiesChoice`, and
+   NEVER pass a third argument to `getAuthoritativeSubjectsForClass`.
+2. **Exact signatures (earlier attempts got these wrong):**
+   - `getAuthoritativeSubjectsForClass(className, subjectsList)` — call ONCE per
+     class. Per pupil: `getEffectiveSubjectsForStudent(classSubjects, studentScores)`.
+   - `computeClassRankings(classPeers, allScores, session, term, classSubjects,
+     subjectsList)` — takes the CLASS-WIDE subject list. Compute ONCE per class,
+     reuse for every pupil.
+   - `computeSubjectPositionsForStudent(student, classPeers, allScores, session,
+     term, classSubjects)` — also CLASS-WIDE list.
+   - `getAutoTeacherRemark({ average, studentId, session, term })` — ONE object.
+   - `getAutoPrincipalRemark({ average, studentId, session, term,
+     promotionDecision, className })` where `promotionDecision` is the summary's
+     `PromotionDecision`.
+   - Final comment = `resolveRemark(savedComment, autoRemark)` — IMPORT
+     `resolveRemark`, never re-implement it.
+   - `getActiveSchoolConfig(partial?)` takes ONE optional partial-config arg and
+     returns a full config (NOT the sheet's `school` shape). Build the argument
+     from `websiteConfig` fields (schoolId, schoolName, shortName, motto,
+     subMotto, logoUrl, stampTopText, stampBottomText, primaryColor,
+     secondaryColor, accentColor, websiteUrl, campusAddress, cityState,
+     phonePrimary) with the optional `schoolConfig` spread over it; if no
+     `websiteConfig`, pass `schoolConfig` alone. Then MAP to the sheet's school
+     prop: `name = schoolName`, `motto`, `addressLine = [campusAddress,
+     cityState].filter(non-empty).join(', ')`, `phone = phonePrimary`, `logoUrl`,
+     `stampTopText`, `stampBottomText`, `website =
+     getReportCardWebsiteDisplay(activeConfig)`, `primaryColor`, `accentColor`.
+   - Type `websiteConfig` as `WebsiteConfig` and `schoolConfig` as
+     `Partial<SchoolTemplateConfig>`. Never `unknown`.
+3. Hooks stay above any early return, in every component.
+4. Build sheets in chunks and yield to the browser between pupils so 40+ pupils
+   don't freeze a phone.
+5. TypeScript strict must pass: `tsc -b` / `npm run build` with zero new errors.
+   Check null vs `"—"` against the real `ReportCardSheetProps` types.
+6. No new npm dependencies.
+7. Anything you cannot confirm goes in the final "Please verify" report — never
+   guess silently.
+
+---
+
+## FILE 1 — CREATE `src/utils/reportCardBuilder.ts`
+
+```ts
+// src/utils/reportCardBuilder.ts
+//
+// Single source of truth for building ReportCardSheet props.
+// Used by StudentReportCardModal (one pupil) and BulkReportCardPrintModal
+// (whole class). Output is identical either way.
+
+import type {
+  Student,
+  SubjectScore,
+  StudentSummary,
+  SubjectRule,
+  TermType,
+  WebsiteConfig, // VERIFY: exported from src/types.ts?
+} from '../types';
+import type { ReportCardSheetProps } from '../components/ReportCardSheet';
+import {
+  getScoringConfig,
+  getAuthoritativeSubjectsForClass,
+  getEffectiveSubjectsForStudent,
+  findScoreForSubject,
+  getSubjectScoreTotal,
+  getGradeAndRemark,
+  calculateStudentOverallAverage,
+  computeClassRankings,
+  computeSubjectPositionsForStudent,
+  isMatchingClass,
+  isMatchingStudentId,
+  isMatchingTerm,
+  isMatchingSession,
+  isMatchingSubject, // VERIFY: name and export location
+} from './grading';
+import {
+  resolveRemark,
+  getAutoTeacherRemark,
+  getAutoPrincipalRemark,
+} from './reportRemarks';
+import {
+  getActiveSchoolConfig,
+  getReportCardWebsiteDisplay,
+  type SchoolTemplateConfig, // VERIFY: exported from schoolConfig.ts?
+} from '../config/schoolConfig';
+import { safeStorage } from './safeStorage'; // VERIFY: real path
+
+// ---------------------------------------------------------------------------
+// Types derived from the real functions (no guessed element types)
+// ---------------------------------------------------------------------------
+
+export type ClassSubjects = ReturnType<typeof getAuthoritativeSubjectsForClass>;
+export type ClassRankings = ReturnType<typeof computeClassRankings>;
+
+export interface ClassReportContext {
+  classPeers: Student[];
+  classSubjects: ClassSubjects;
+  rankings: ClassRankings;
+}
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+
+function cleanStudentId(studentId: string): string {
+  return String(studentId ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '_');
+}
+
+function toNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function capitalizeFirst(value: string): string {
+  return value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
+}
+
+/** Empty or invalid input -> today's date. YYYY-MM-DD is parsed at noon so the
+ *  day never shifts across time zones. */
+function formatDate(value?: string | null): string {
+  if (!value) return new Date().toLocaleDateString();
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const parsed = dateOnly ? new Date(`${value}T12:00:00`) : new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? new Date().toLocaleDateString()
+    : parsed.toLocaleDateString();
+}
+
+// ---------------------------------------------------------------------------
+// Class-wide context — compute ONCE per class, reuse for every pupil
+// ---------------------------------------------------------------------------
+
+export function prepareClassReportData(input: {
+  className: string;
+  students: Student[];
+  subjectsList: SubjectRule[];
+  allScores: SubjectScore[];
+  session: string;
+  term: TermType;
+}): ClassReportContext {
+  const { className, students, subjectsList, allScores, session, term } = input;
+
+  const classPeers = students.filter((s) => isMatchingClass(s.Class, className));
+
+  // NO religious-studies choice — one general "CRS/IRS" subject for everyone.
+  const classSubjects = getAuthoritativeSubjectsForClass(className, subjectsList);
+
+  // Rankings use the CLASS-WIDE subject list, computed once per class.
+  const rankings = computeClassRankings(
+    classPeers,
+    allScores,
+    session,
+    term,
+    classSubjects,
+    subjectsList,
+  );
+
+  return { classPeers, classSubjects, rankings };
+}
+
+// ---------------------------------------------------------------------------
+// Lookups (also used by the bulk modal for skip logic and tokens)
+// ---------------------------------------------------------------------------
+
+export function findStudentSummary(
+  student: Student,
+  allSummaries: StudentSummary[],
+  session: string,
+  term: TermType,
+): StudentSummary | undefined {
+  return allSummaries.find(
+    (s) =>
+      isMatchingStudentId(s.StudentID, student.StudentID) &&
+      isMatchingTerm(s.Term, term) &&
+      isMatchingSession(s.Session, session),
+  );
+}
+
+export function findStudentScores(
+  student: Student,
+  allScores: SubjectScore[],
+  session: string,
+  term: TermType,
+): SubjectScore[] {
+  return allScores.filter(
+    (s) =>
+      isMatchingStudentId(s.StudentID, student.StudentID) &&
+      isMatchingTerm(s.Term, term) &&
+      isMatchingSession(s.Session, session),
+  );
+}
+
+/** A pupil has report data only if a matching summary exists OR at least one
+ *  score matches the pupil, term and session. */
+export function hasReportData(
+  student: Student,
+  allScores: SubjectScore[],
+  allSummaries: StudentSummary[],
+  session: string,
+  term: TermType,
+): boolean {
+  return (
+    Boolean(findStudentSummary(student, allSummaries, session, term)) ||
+    findStudentScores(student, allScores, session, term).length > 0
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The shared builder
+// ---------------------------------------------------------------------------
+
+export interface BuildReportCardSheetInput {
+  student: Student;
+  context: ClassReportContext;
+  allScores: SubjectScore[];
+  allSummaries: StudentSummary[];
+  session: string;
+  term: TermType;
+  publishedDate?: string | null;
+  websiteConfig?: WebsiteConfig | null;
+  schoolConfig?: Partial<SchoolTemplateConfig>;
+  /** null/undefined = still being created; '' = creation failed. */
+  verificationToken?: string | null;
+  verificationFailed?: boolean;
+}
+
+export interface BuiltReportCard {
+  sheetProps: ReportCardSheetProps;
+  hasData: boolean;
+}
+
+const CONDUCT_TRAITS: ReadonlyArray<{ key: string; label: string }> = [
+  { key: 'politeness', label: 'Politeness / Conduct' },
+  { key: 'punctuality', label: 'Punctuality' },
+  { key: 'neatness', label: 'Neatness' },
+  { key: 'honesty', label: 'Honesty' },
+  { key: 'attentiveness', label: 'Attentiveness' },
+  { key: 'selfControl', label: 'Self-Control' },
+];
+
+export function buildReportCardSheetProps(
+  input: BuildReportCardSheetInput,
+): BuiltReportCard {
+  const {
+    student,
+    context,
+    allScores,
+    allSummaries,
+    session,
+    term,
+    publishedDate,
+    websiteConfig,
+    schoolConfig,
+    verificationToken,
+    verificationFailed = false,
+  } = input;
+
+  const { classPeers, classSubjects, rankings } = context;
+
+  // -- Scores, summary, hasData ---------------------------------------------
+  const studentScores = findStudentScores(student, allScores, session, term);
+  const summary = findStudentSummary(student, allSummaries, session, term);
+  const hasData = Boolean(summary) || studentScores.length > 0;
+
+  // -- Effective subjects for THIS pupil ------------------------------------
+  const effectiveSubjects = getEffectiveSubjectsForStudent(
+    classSubjects,
+    studentScores,
+  );
+
+  // -- Subject positions: CLASS-WIDE subject list, per pupil ----------------
+  const subjectPositions = computeSubjectPositionsForStudent(
+    student,
+    classPeers,
+    allScores,
+    session,
+    term,
+    classSubjects,
+  ) as Record<string, string | undefined>; // VERIFY: plain object, not a Map
+
+  const rows = effectiveSubjects.map((subject) => {
+    const matchedScore = findScoreForSubject(
+      studentScores,
+      subject,
+      effectiveSubjects,
+    );
+    const total = getSubjectScoreTotal(matchedScore);
+    const { grade, remark } = getGradeAndRemark(total);
+
+    let position = subjectPositions[subject.trim().toLowerCase()];
+    if (!position) {
+      for (const [key, value] of Object.entries(subjectPositions)) {
+        if (key.includes('__')) continue;
+        if (isMatchingSubject(key, subject, effectiveSubjects)) {
+          position = value;
+          break;
+        }
+      }
+    }
+
+    return {
+      subject,
+      ca1: toNullableNumber(matchedScore?.CA1),
+      ca2: toNullableNumber(matchedScore?.CA2),
+      exam: toNullableNumber(matchedScore?.Exam),
+      total,
+      grade,
+      remark,
+      // Show the position only when the row's total is not null.
+      position: total !== null && position ? position : '—',
+    };
+  });
+
+  // -- Totals / average -------------------------------------------------------
+  const { completedCount, totalMarks, average } =
+    calculateStudentOverallAverage(
+      rows.map((r) => ({ subject: r.subject, total: r.total })),
+    );
+
+  // -- Class position / size --------------------------------------------------
+  const ownRanking = rankings.find((r) =>
+    isMatchingStudentId(r.student.StudentID, student.StudentID),
+  );
+  const classPosition = ownRanking?.positionLabel ?? '—';
+  const classSize = classPeers.length;
+
+  // -- Conduct traits ---------------------------------------------------------
+  const ratings = (summary?.AffectiveRatings ?? {}) as Record<string, unknown>;
+  const conductTraits = CONDUCT_TRAITS.map(({ key, label }) => {
+    const raw = ratings[key] ?? ratings[capitalizeFirst(key)];
+    const value =
+      raw !== null && raw !== undefined && String(raw).trim() !== ''
+        ? String(raw)
+        : '—';
+    return { label, value };
+  });
+
+  // -- Remarks ----------------------------------------------------------------
+  const studentId = student.StudentID;
+  const teacherComment = resolveRemark(
+    summary?.TeacherComment,
+    getAutoTeacherRemark({ average, studentId, session, term }),
+  );
+  const principalComment = resolveRemark(
+    summary?.PrincipalComment,
+    getAutoPrincipalRemark({
+      average,
+      studentId,
+      session,
+      term,
+      promotionDecision: summary?.PromotionDecision,
+      className: student.Class,
+    }),
+  );
+
+  // -- School branding ----------------------------------------------------------
+  const activeConfig = getActiveSchoolConfig(
+    websiteConfig
+      ? {
+          schoolId: websiteConfig.schoolId,
+          schoolName: websiteConfig.schoolName,
+          shortName: websiteConfig.shortName,
+          motto: websiteConfig.motto,
+          subMotto: websiteConfig.subMotto,
+          logoUrl: websiteConfig.logoUrl,
+          stampTopText: websiteConfig.stampTopText,
+          stampBottomText: websiteConfig.stampBottomText,
+          primaryColor: websiteConfig.primaryColor,
+          secondaryColor: websiteConfig.secondaryColor,
+          accentColor: websiteConfig.accentColor,
+          websiteUrl: websiteConfig.websiteUrl,
+          campusAddress: websiteConfig.campusAddress,
+          cityState: websiteConfig.cityState,
+          phonePrimary: websiteConfig.phonePrimary,
+          ...schoolConfig,
+        }
+      : schoolConfig,
+  );
+
+  const school = {
+    name: activeConfig.schoolName,
+    motto: activeConfig.motto,
+    addressLine: [activeConfig.campusAddress, activeConfig.cityState]
+      .filter((part) => part && String(part).trim() !== '')
+      .join(', '),
+    phone: activeConfig.phonePrimary,
+    logoUrl: activeConfig.logoUrl,
+    stampTopText: activeConfig.stampTopText,
+    stampBottomText: activeConfig.stampBottomText,
+    website: getReportCardWebsiteDisplay(activeConfig),
+    primaryColor: activeConfig.primaryColor,
+    accentColor: activeConfig.accentColor,
+  };
+
+  // -- Photo ------------------------------------------------------------------
+  const photoUrl =
+    student.PhotoURL ||
+    student.PassportUrl ||
+    safeStorage.getItem(`student_photo_${cleanStudentId(student.StudentID)}`) ||
+    '';
+
+  // -- Verification QR ----------------------------------------------------------
+  const token =
+    verificationToken && verificationToken.trim() !== ''
+      ? verificationToken.trim()
+      : null;
+  const verificationUrl = token
+    ? `${window.location.origin}/?verifyReport=${encodeURIComponent(token)}`
+    : '';
+  const verificationNote = !hasData
+    ? 'Save this report to create a verification QR code.'
+    : verificationFailed
+      ? 'QR code could not be created. Save this report again.'
+      : 'Preparing verification QR code…';
+
+  // -- Assemble -----------------------------------------------------------------
+  const sheetProps: ReportCardSheetProps = {
+    sheetId: `printable-report-sheet-${cleanStudentId(student.StudentID)}`,
+    school,
+    student: {
+      fullName: student.FullName?.trim() ? student.FullName : 'Pupil',
+      studentId: student.StudentID || '—',
+      className: student.Class || '—',
+      gender: student.Gender || 'Pupil',
+      photoUrl,
+    },
+    session,
+    term,
+    // VERIFY: null vs '—' vs 0 against ReportCardSheetProps
+    daysPresent: summary?.DaysPresent ?? null,
+    daysOpened: summary?.DaysOpened ?? null,
+    scoring: getScoringConfig(session, term),
+    rows,
+    totalMarks,
+    gradedCount: completedCount,
+    average,
+    classSize,
+    classPosition,
+    conductTraits,
+    teacherComment,
+    principalComment,
+    nextTermBegins: summary?.NextTermBegins
+      ? formatDate(summary.NextTermBegins)
+      : '',
+    issuedOn: formatDate(publishedDate),
+    verificationUrl,
+    verificationNote,
+  };
+
+  return { sheetProps, hasData };
+}
+```
+
+---
+
+## FILE 2 — CREATE `src/utils/bulkPrint.ts`
+
+```ts
+// src/utils/bulkPrint.ts
+
+const BODY_PRINT_CLASS = 'printing-report-card';
+const CLEANUP_TIMEOUT_MS = 120_000;
+const IMAGE_WAIT_TIMEOUT_MS = 10_000;
+
+function isTouchDevice(): boolean {
+  // VERIFY: if printHelper.ts exports this check, import it instead.
+  return (
+    typeof window !== 'undefined' &&
+    ('ontouchstart' in window || (navigator.maxTouchPoints ?? 0) > 0)
+  );
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
+}
+
+function waitForImages(doc: Document, timeoutMs: number): Promise<void> {
+  const images = Array.from(doc.images ?? []);
+  if (images.length === 0) return Promise.resolve();
+  const settled = images.map((img) =>
+    img.complete
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          img.addEventListener('load', () => resolve(), { once: true });
+          img.addEventListener('error', () => resolve(), { once: true });
+        }),
+  );
+  return Promise.race([
+    Promise.all(settled).then(() => undefined),
+    new Promise<void>((resolve) => window.setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
+const PAGE_CSS = `
+  @page { size: A4 portrait; margin: 0; }
+  html, body {
+    margin: 0; padding: 0; background: #ffffff;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .bulk-report-page { break-after: page; page-break-after: always; }
+  .bulk-report-page:last-child { break-after: auto; page-break-after: auto; }
+`;
+
+/** Desktop: clone the rendered sheets into a hidden iframe that carries the
+ *  app's own stylesheets, then print from there. QRs are SVG — no canvas work. */
+async function printViaIframe(container: HTMLElement, title: string): Promise<void> {
+  const headAssets = Array.from(
+    document.querySelectorAll('link[rel="stylesheet"], style'),
+  )
+    .map((node) => node.outerHTML)
+    .join('\n');
+
+  const html = `<!doctype html>
+<html>
+<head>
+<base href="${escapeHtml(window.location.href)}" />
+<meta charset="utf-8" />
+<title>${escapeHtml(title)}</title>
+${headAssets}
+<style>${PAGE_CSS}</style>
+</head>
+<body>${container.innerHTML}</body>
+</html>`;
+
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText =
+    'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  document.body.appendChild(iframe);
+
+  const cleanup = () => iframe.remove();
+
+  try {
+    const doc = iframe.contentDocument ?? iframe.contentWindow?.document;
+    if (!doc) throw new Error('This browser blocked the print frame.');
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    await waitForImages(doc, IMAGE_WAIT_TIMEOUT_MS);
+
+    const win = iframe.contentWindow;
+    if (!win) throw new Error('This browser blocked the print frame.');
+
+    win.addEventListener('afterprint', cleanup, { once: true });
+    window.setTimeout(cleanup, CLEANUP_TIMEOUT_MS);
+    win.focus();
+    win.print();
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
+}
+
+/** Touch/phone: print the portal container in place. The app's print CSS hides
+ *  the main app container while <body> has the "printing-report-card" class. */
+async function printInPlace(container: HTMLElement, title: string): Promise<void> {
+  const previousDisplay = container.style.display;
+  const previousTitle = document.title;
+
+  container.style.display = 'block'; // normal flow, direct child of <body>
+  document.body.classList.add(BODY_PRINT_CLASS);
+  document.title = title;
+
+  await nextFrame(); // let layout settle before the print snapshot
+
+  const cleanup = () => {
+    document.body.classList.remove(BODY_PRINT_CLASS);
+    container.style.display = previousDisplay;
+    document.title = previousTitle;
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.setTimeout(cleanup, CLEANUP_TIMEOUT_MS); // some browsers never fire afterprint
+
+  window.print();
+}
+
+export async function printBulkReportCards(
+  containerId: string,
+  title: string,
+): Promise<void> {
+  const container = document.getElementById(containerId);
+  if (!container || container.children.length === 0) {
+    throw new Error('Nothing to print — generate the report cards first.');
+  }
+  if (isTouchDevice()) {
+    await printInPlace(container, title);
+    return;
+  }
+  await printViaIframe(container, title);
+}
+```
+
+---
+
+## FILE 3 — CREATE `src/components/BulkReportCardPrintModal.tsx`
+
+```tsx
+// src/components/BulkReportCardPrintModal.tsx
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FileStack,
+  Loader2,
+  Printer,
+  Users,
+  X,
+} from 'lucide-react';
+import type {
+  Student,
+  SubjectScore,
+  StudentSummary,
+  SubjectRule,
+  TermType,
+  WebsiteConfig,
+} from '../types';
+import { ReportCardSheet } from './ReportCardSheet';
+import type { ReportCardSheetProps } from './ReportCardSheet';
+import { FirebaseService } from '../services/firebaseService';
+import {
+  prepareClassReportData,
+  buildReportCardSheetProps,
+  findStudentSummary,
+  hasReportData,
+} from '../utils/reportCardBuilder';
+import { printBulkReportCards } from '../utils/bulkPrint';
+import type { SchoolTemplateConfig } from '../config/schoolConfig';
+
+const PRINT_CONTAINER_ID = 'bulk-report-print-container';
+const TOKEN_CONCURRENCY = 4;
+
+const yieldToBrowser = (): Promise<void> =>
+  new Promise((resolve) => window.setTimeout(resolve, 0));
+
+export interface BulkReportCardPrintModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  /** The class to print. Named targetClass, not className. */
+  targetClass: string;
+  students: Student[];
+  allScores: SubjectScore[];
+  allSummaries: StudentSummary[];
+  subjectsList: SubjectRule[];
+  session: string;
+  term: TermType;
+  /** Teachers pass false (their button is disabled upstream when unpublished).
+   *  Admins pass true and get a confirm warning when unpublished. */
+  allowUnpublished: boolean;
+  publishedDate?: string | null;
+  websiteConfig: WebsiteConfig;
+  schoolConfig?: Partial<SchoolTemplateConfig>;
+}
+
+type Phase = 'confirm' | 'preparing' | 'ready' | 'error';
+
+export function BulkReportCardPrintModal(
+  props: BulkReportCardPrintModalProps,
+) {
+  const {
+    isOpen,
+    onClose,
+    targetClass,
+    students,
+    allScores,
+    allSummaries,
+    subjectsList,
+    session,
+    term,
+    allowUnpublished,
+    publishedDate,
+    websiteConfig,
+    schoolConfig,
+  } = props;
+
+  // -------------------------------------------------------------------------
+  // ALL hooks above any early return.
+  // -------------------------------------------------------------------------
+  const [phase, setPhase] = useState<Phase>('confirm');
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [sheets, setSheets] = useState<ReportCardSheetProps[]>([]);
+  const [skippedNames, setSkippedNames] = useState<string[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [published, setPublished] = useState<boolean | null>(null);
+  const cancelRef = useRef(false);
+
+  // Class-wide context, computed once and reused for every pupil.
+  const context = useMemo(
+    () =>
+      prepareClassReportData({
+        className: targetClass,
+        students,
+        subjectsList,
+        allScores,
+        session,
+        term,
+      }),
+    [targetClass, students, subjectsList, allScores, session, term],
+  );
+
+  // Split peers into pupils with data (printable) and skipped pupils.
+  const { eligible, skipped } = useMemo(() => {
+    const withData: Student[] = [];
+    const withoutData: Student[] = [];
+    for (const peer of context.classPeers) {
+      if (hasReportData(peer, allScores, allSummaries, session, term)) {
+        withData.push(peer);
+      } else {
+        withoutData.push(peer);
+      }
+    }
+    return { eligible: withData, skipped: withoutData };
+  }, [context, allScores, allSummaries, session, term]);
+
+  // Publish status comes from FirebaseService, per the publish rules.
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setPublished(null);
+    FirebaseService.isClassResultPublished(targetClass, term, session)
+      .then((result) => {
+        if (!cancelled) setPublished(Boolean(result));
+      })
+      .catch(() => {
+        if (!cancelled) setPublished(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, targetClass, term, session]);
+
+  // Reset whenever the modal opens.
+  useEffect(() => {
+    if (!isOpen) return;
+    cancelRef.current = false;
+    setPhase('confirm');
+    setProgress({ done: 0, total: 0 });
+    setSheets([]);
+    setSkippedNames([]);
+    setWarnings([]);
+    setErrorMessage('');
+    setIsPrinting(false);
+  }, [isOpen]);
+
+  const handleGenerate = useCallback(async () => {
+    cancelRef.current = false;
+    setWarnings([]);
+    setErrorMessage('');
+    setPhase('preparing');
+    setProgress({ done: 0, total: eligible.length });
+
+    const output: ReportCardSheetProps[] = new Array(eligible.length);
+    const nextWarnings: string[] = [];
+    let cursor = 0;
+
+    const worker = async (): Promise<void> => {
+      while (cursor < eligible.length) {
+        if (cancelRef.current) return;
+        const index = cursor;
+        cursor += 1;
+        const student = eligible[index];
+
+        await yieldToBrowser(); // keep the UI responsive on phones
+
+        // Tokens: reuse the summary's token; only create (a DB write) for
+        // pupils WITH data who don't have one yet.
+        const summary = findStudentSummary(
+          student,
+          allSummaries,
+          session,
+          term,
+        );
+        let token = (summary?.VerificationToken ?? '').trim();
+        let failed = false;
+
+        if (!token) {
+          try {
+            const created =
+              await FirebaseService.ensureReportCardVerificationToken(
+                student.StudentID,
+                session,
+                term,
+                student.FullName,
+              );
+            token = typeof created === 'string' ? created.trim() : '';
+          } catch {
+            token = '';
+          }
+          if (!token) {
+            failed = true;
+            nextWarnings.push(
+              `${student.FullName}: verification QR could not be created.`,
+            );
+          }
+        }
+
+        if (cancelRef.current) return;
+
+        output[index] = buildReportCardSheetProps({
+          student,
+          context,
+          allScores,
+          allSummaries,
+          session,
+          term,
+          publishedDate,
+          websiteConfig,
+          schoolConfig,
+          verificationToken: token,
+          verificationFailed: failed,
+        }).sheetProps;
+
+        setProgress((p) => ({ ...p, done: p.done + 1 }));
+      }
+    };
+
+    try {
+      const workerCount = Math.min(
+        TOKEN_CONCURRENCY,
+        Math.max(eligible.length, 1),
+      );
+      await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+      if (cancelRef.current) {
+        setPhase('confirm');
+        return;
+      }
+
+      setSheets(output.filter(Boolean));
+      setSkippedNames(skipped.map((s) => s.FullName));
+      setWarnings(nextWarnings);
+      setPhase('ready');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong while building the report cards.',
+      );
+      setPhase('error');
+    }
+  }, [
+    eligible,
+    skipped,
+    context,
+    allScores,
+    allSummaries,
+    session,
+    term,
+    publishedDate,
+    websiteConfig,
+    schoolConfig,
+  ]);
+
+  const handleCancelPreparing = useCallback(() => {
+    cancelRef.current = true;
+    setPhase('confirm');
+    setProgress({ done: 0, total: 0 });
+  }, []);
+
+  const handlePrint = useCallback(async () => {
+    setIsPrinting(true);
+    try {
+      await printBulkReportCards(
+        PRINT_CONTAINER_ID,
+        `${targetClass} report cards - ${term} - ${session}`,
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Printing failed.');
+      setPhase('error');
+    } finally {
+      setIsPrinting(false);
+    }
+  }, [targetClass, term, session]);
+
+  // Early return is safe: every hook above is unconditional.
+  if (!isOpen) return null;
+
+  const blocked = published === false && !allowUnpublished;
+  const percent =
+    progress.total > 0
+      ? Math.round((progress.done / progress.total) * 100)
+      : 0;
+
+  return (
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <FileStack className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">
+                  Bulk report cards
+                </h2>
+                <p className="text-sm text-slate-500">
+                  {targetClass} &middot; {term} &middot; {session}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={phase === 'preparing'}
+              className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="space-y-4 px-6 py-5">
+            {phase === 'confirm' && (
+              <>
+                <div className="flex items-start gap-3 rounded-xl bg-slate-50 p-4">
+                  <Users className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" />
+                  <p className="text-sm text-slate-700">
+                    <strong>{eligible.length}</strong> of{' '}
+                    <strong>{context.classPeers.length}</strong> pupils in{' '}
+                    <strong>{targetClass}</strong> have report data and will get
+                    a report card (one A4 page per pupil).
+                    {skipped.length > 0 && (
+                      <>
+                        {' '}
+                        <strong>{skipped.length}</strong>{' '}
+                        {skipped.length === 1 ? 'pupil has' : 'pupils have'} no
+                        scores recorded and will be skipped.
+                      </>
+                    )}
+                  </p>
+                </div>
+
+                <p className="text-xs leading-relaxed text-slate-500">
+                  Verification QR codes may be created for pupils who do not
+                  have one yet — this writes to the database, the same as
+                  opening a single report card.
+                </p>
+
+                <p className="text-xs leading-relaxed text-slate-500">
+                  Tip: choose <strong>“Save as PDF”</strong> in the print dialog
+                  to get one PDF for the whole class.
+                </p>
+
+                {published === null && (
+                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Checking publish status…
+                  </div>
+                )}
+
+                {published === false && allowUnpublished && (
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      Results for <strong>{targetClass}</strong> have not been
+                      published. Pupils will not see them yet. You can still
+                      print them as an administrator.
+                    </span>
+                  </div>
+                )}
+
+                {blocked && (
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      Bulk printing is available after this class’s results are
+                      published.
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+
+            {phase === 'preparing' && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-sm text-slate-700">
+                  <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                  Preparing report cards… {progress.done} of {progress.total}
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                    style={{ width: `${percent}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {phase === 'ready' && (
+              <div className="space-y-3">
+                <div className="flex items-start gap-3 rounded-xl bg-emerald-50 p-4">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  <p className="text-sm text-emerald-900">
+                    <strong>{sheets.length}</strong> report card
+                    {sheets.length === 1 ? '' : 's'} ready — one A4 page per
+                    pupil. Use “Save as PDF” in the print dialog for one PDF
+                    for the whole class.
+                  </p>
+                </div>
+
+                {skippedNames.length > 0 && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p className="mb-1 text-xs font-semibold text-slate-700">
+                      Skipped — no scores recorded ({skippedNames.length}):
+                    </p>
+                    <p className="max-h-24 overflow-y-auto text-xs text-slate-600">
+                      {skippedNames.join(', ')}
+                    </p>
+                  </div>
+                )}
+
+                {warnings.length > 0 && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                    <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-amber-800">
+                      <AlertTriangle className="h-4 w-4" />
+                      {warnings.length} warning
+                      {warnings.length === 1 ? '' : 's'}
+                    </div>
+                    <ul className="max-h-24 list-disc space-y-1 overflow-y-auto pl-6 text-xs text-amber-800">
+                      {warnings.map((w) => (
+                        <li key={w}>{w}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {phase === 'error' && (
+              <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+                <p className="text-sm text-rose-800">{errorMessage}</p>
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-6 py-4">
+            {phase === 'confirm' && (
+              <>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  disabled={
+                    eligible.length === 0 || blocked || published === null
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <FileStack className="h-4 w-4" />
+                  Generate {eligible.length} report card
+                  {eligible.length === 1 ? '' : 's'}
+                </button>
+              </>
+            )}
+
+            {phase === 'preparing' && (
+              <button
+                type="button"
+                onClick={handleCancelPreparing}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+            )}
+
+            {phase === 'ready' && (
+              <>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  disabled={isPrinting || sheets.length === 0}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isPrinting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Printer className="h-4 w-4" />
+                  )}
+                  Print {sheets.length} report card
+                  {sheets.length === 1 ? '' : 's'}
+                </button>
+              </>
+            )}
+
+            {phase === 'error' && (
+              <>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                >
+                  Try again
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Prepared sheets live in a portal as a DIRECT child of <body>, in
+          normal flow, each in its own page-break wrapper (no break after the
+          last, so there is no blank trailing page). Hidden on screen; the
+          print helper reveals it only for the in-place phone print path. */}
+      {sheets.length > 0 &&
+        createPortal(
+          <div id={PRINT_CONTAINER_ID} style={{ display: 'none' }}>
+            {sheets.map((sheet, index) => (
+              <div
+                key={sheet.sheetId}
+                className="bulk-report-page"
+                style={{
+                  breakAfter: index === sheets.length - 1 ? 'auto' : 'page',
+                  pageBreakAfter:
+                    index === sheets.length - 1 ? 'auto' : 'always',
+                }}
+              >
+                <ReportCardSheet {...sheet} />
+              </div>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+export default BulkReportCardPrintModal;
+```
+
+---
+
+## FILE 4 — EDIT `src/components/StudentReportCardModal.tsx`
+
+Replace the inline prop-building with the shared builder. This also fixes the
+hooks-after-early-return bug. Exact anchor lines depend on the file; the shape:
+
+```tsx
+// 1. Imports: add the builder; remove grading/remark/config imports that moved
+//    into reportCardBuilder.ts (keep whatever the JSX still uses).
+import {
+  prepareClassReportData,
+  buildReportCardSheetProps,
+} from '../utils/reportCardBuilder';
+
+// 2. ALL hooks stay at the top of the component, BEFORE any early return.
+
+// Class-wide context, computed once.
+const reportContext = useMemo(
+  () =>
+    prepareClassReportData({
+      className: student?.Class ?? '',
+      students: allClassStudents,
+      subjectsList,
+      allScores,
+      session,
+      term,
+    }),
+  [student?.Class, allClassStudents, subjectsList, allScores, session, term],
+);
+
+// Token lifecycle (moved ABOVE the early return — this is the bug fix).
+const [verificationToken, setVerificationToken] = useState<string | null>(null);
+const [verificationFailed, setVerificationFailed] = useState(false);
+
+useEffect(() => {
+  if (!isOpen || !student) return;
+  let cancelled = false;
+  setVerificationToken(null);
+  setVerificationFailed(false);
+  FirebaseService.ensureReportCardVerificationToken(
+    student.StudentID,
+    session,
+    term,
+    student.FullName,
+  )
+    .then((token) => {
+      if (!cancelled) setVerificationToken(typeof token === 'string' ? token : '');
+    })
+    .catch(() => {
+      if (!cancelled) setVerificationFailed(true);
+    });
+  return () => {
+    cancelled = true;
+  };
+}, [isOpen, student, session, term]);
+
+// 3. Replace the entire inline prop-building block with:
+const built = useMemo(() => {
+  if (!isOpen || !student) return null;
+  return buildReportCardSheetProps({
+    student,
+    context: reportContext,
+    allScores,
+    allSummaries,
+    session,
+    term,
+    publishedDate,
+    websiteConfig,
+    schoolConfig,
+    verificationToken,
+    verificationFailed,
+  });
+}, [
+  isOpen,
+  student,
+  reportContext,
+  allScores,
+  allSummaries,
+  session,
+  term,
+  publishedDate,
+  websiteConfig,
+  schoolConfig,
+  verificationToken,
+  verificationFailed,
+]);
+
+// 4. The early return comes AFTER every hook:
+if (!isOpen || !built) return null;
+
+// 5. Render as before, with shared props: <ReportCardSheet {...built.sheetProps} />
+```
+
+---
+
+## FILE 5 — EDIT `src/components/ClassRoster.tsx`
+
+Teacher class is `currentTeacher.ClassAssigned` (there is NO `.Class`). Button
+disabled with explanation when unpublished. Props available: `students,
+allScores, allSummaries, subjectsList, session, term, isPublished,
+websiteConfig`.
+
+```tsx
+// imports
+import { Printer } from 'lucide-react';
+import { BulkReportCardPrintModal } from './BulkReportCardPrintModal';
+
+// state (beside the existing reportModalStudent state)
+const [bulkPrintOpen, setBulkPrintOpen] = useState(false);
+
+// toolbar button (use the same classes as the other toolbar buttons)
+<button
+  type="button"
+  onClick={() => setBulkPrintOpen(true)}
+  disabled={!isPublished}
+  title={
+    isPublished
+      ? 'Print report cards for the whole class'
+      : 'Publish this class’s results to enable bulk report-card printing.'
+  }
+  className="...existing toolbar button classes... disabled:cursor-not-allowed disabled:opacity-50"
+>
+  <Printer className="h-4 w-4" />
+  Print all report cards
+</button>
+
+{/* explanation next to the disabled button */}
+{!isPublished && (
+  <p className="text-xs text-amber-700">
+    Publish this class’s results to enable bulk report-card printing.
+  </p>
+)}
+
+// at the bottom of the JSX, beside <StudentReportCardModal ... />
+<BulkReportCardPrintModal
+  isOpen={bulkPrintOpen}
+  onClose={() => setBulkPrintOpen(false)}
+  targetClass={currentTeacher.ClassAssigned}
+  students={students}
+  allScores={allScores}
+  allSummaries={allSummaries}
+  subjectsList={subjectsList}
+  session={session}
+  term={term}
+  allowUnpublished={false}
+  websiteConfig={websiteConfig}
+/>
+```
+
+---
+
+## FILE 6 — EDIT `src/components/AdminDashboard.tsx`
+
+The class selector state is `selectedClassFilter` and can be `'all'`; when
+`'all'`, use the first class in `effectiveClassesList` (as the broadsheet tab
+does). Pupils prop is `studentsList`; data arrives as `allScores,
+allSummaries, subjectsList`, plus `session, term, websiteConfig`.
+
+```tsx
+// imports
+import { Printer } from 'lucide-react';
+import { BulkReportCardPrintModal } from './BulkReportCardPrintModal';
+
+// state
+const [bulkPrintOpen, setBulkPrintOpen] = useState(false);
+
+// same derivation the broadsheet tab uses
+const bulkTargetClass =
+  selectedClassFilter === 'all' ? effectiveClassesList[0] : selectedClassFilter;
+
+// button in the broadsheet tab, next to the class selector
+<button
+  type="button"
+  onClick={() => setBulkPrintOpen(true)}
+  disabled={!bulkTargetClass}
+  className="...existing button classes... disabled:cursor-not-allowed disabled:opacity-50"
+>
+  <Printer className="h-4 w-4" />
+  Print report cards
+</button>
+
+// render (admins: unpublished results allowed after the confirm warning,
+// which the modal shows itself via isClassResultPublished)
+{bulkTargetClass && (
+  <BulkReportCardPrintModal
+    isOpen={bulkPrintOpen}
+    onClose={() => setBulkPrintOpen(false)}
+    targetClass={bulkTargetClass}
+    students={studentsList}
+    allScores={allScores}
+    allSummaries={allSummaries}
+    subjectsList={subjectsList}
+    session={session}
+    term={term}
+    allowUnpublished
+    websiteConfig={websiteConfig}
+  />
+)}
+```
+
+---
+
+## PLEASE VERIFY (report anything that differs; do not guess)
+
+1. `isMatchingSubject` — name, export location (`grading.ts`?), and signature
+   `(key, subject, subjects)`.
+2. `WebsiteConfig` — exported from `src/types.ts`? Does it really have
+   `schoolId, schoolName, shortName, motto, subMotto, logoUrl, stampTopText,
+   stampBottomText, primaryColor, secondaryColor, accentColor, websiteUrl,
+   campusAddress, cityState, phonePrimary`?
+3. `SchoolTemplateConfig` — exported from `src/config/schoolConfig.ts`?
+4. `safeStorage` — real import path and `.getItem()` API.
+5. `computeSubjectPositionsForStudent` return type — assumed plain
+   `Record<string, string>` with `"__"`-suffixed keys present. If a `Map`, use
+   `.entries()` / `.get()` in the builder instead.
+6. Subject list element type — assumed `string[]`; builder uses
+   `ReturnType<typeof …>` so it adapts, but confirm `isMatchingSubject` accepts it.
+7. `ReportCardSheetProps` nullability — `daysPresent` / `daysOpened` and row
+   `total`: `null` vs `'—'` vs `0`. Adjust so `tsc` passes.
+8. `verificationNote` ready state — spec's three states mean a card WITH a QR
+   still shows "Preparing verification QR code…". Confirm `ReportCardSheet`
+   hides the note when `verificationUrl` is set, or supply a fourth string.
+9. `getAutoPrincipalRemark` param names — assumed `{ average, studentId,
+   session, term, promotionDecision, className }` with `promotionDecision:
+   string | undefined`.
+10. `ensureReportCardVerificationToken` return type — assumed `Promise<string>`;
+    if it returns an object, use its token field.
+11. `effectiveClassesList` — element type (assumed `string[]`) and that index 0
+    is the broadsheet "all" fallback.
+12. `publishedDate` source — `PublishedRecord` has no date field and neither
+    dashboard passes one, so `issuedOn` currently falls back to today's date.
+    If a published date exists somewhere, thread it through as `publishedDate`.
+13. `FirebaseService` import style — named vs default export.
+14. `isTouchDevice` — if `printHelper.ts` already exports this check, import it
+    instead of redefining.
+
+## ACCEPTANCE CRITERIA
+
+1. `npm run build` / `tsc -b` passes with zero new errors; lint clean.
+2. Teacher (published class): "Print all report cards" → confirm → progress →
+   ready → Print → ONE document, one A4 page per pupil, no blank trailing page.
+3. Teacher (unpublished class): button disabled with explanation.
+4. Admin: works for any selected class; unpublished classes print after the
+   in-dialog warning.
+5. Pupils with no data are skipped and listed by name in the final summary.
+6. A bulk-printed card matches the same pupil's modal card field for field
+   (rows, positions, totals, average, class position/size, conduct, comments,
+   dates, photo, QR).
+7. Tokens are created (DB writes) only for pupils with data who lack one;
+   existing `VerificationToken`s are reused.
+8. Single-pupil modal renders identically to before and passes lint (no
+   conditional-hook errors).
+9. Phone: printing works via the `printing-report-card` body class; class is
+   always removed afterward (afterprint or timeout).

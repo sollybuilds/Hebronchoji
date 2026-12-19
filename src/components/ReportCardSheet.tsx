@@ -63,9 +63,11 @@ export interface ReportCardSheetProps {
   issuedOn: string;
   verificationUrl: string;
   verificationNote: string;
+  /** Set to false when a parent container already injects REPORT_CARD_STYLES once (e.g. bulk printing). */
+  includeStyles?: boolean;
 }
 
-const REPORT_CARD_STYLES = `
+export const REPORT_CARD_STYLES = `
   @page { size: A4 portrait; margin: 0; }
 
   .rc-sheet {
@@ -425,7 +427,8 @@ export const ReportCardSheet: React.FC<ReportCardSheetProps> = ({
   nextTermBegins,
   issuedOn,
   verificationUrl,
-  verificationNote
+  verificationNote,
+  includeStyles = true
 }) => {
   const daysAbsent =
     daysOpened !== null && daysPresent !== null ? Math.max(daysOpened - daysPresent, 0) : null;
@@ -451,7 +454,7 @@ export const ReportCardSheet: React.FC<ReportCardSheetProps> = ({
 
   return (
     <div id={sheetId} className="rc-sheet" style={sheetThemeVars}>
-      <style>{REPORT_CARD_STYLES}</style>
+      {includeStyles && <style>{REPORT_CARD_STYLES}</style>}
       <div className="rc-page">
         <div aria-hidden="true" className="rc-watermark">
           <div className="rc-watermark-mark">

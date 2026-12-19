@@ -43,10 +43,12 @@ import {
   UserCheck,
   FileText,
   Table as TableIcon,
+  Printer,
 } from 'lucide-react';
 import { FirebaseService } from '../services/firebaseService';
 import { QuickSubjectScoreSheet } from './QuickSubjectScoreSheet';
 import { StudentReportCardModal } from './StudentReportCardModal';
+import { BulkReportCardPrintModal } from './BulkReportCardPrintModal';
 import { GradingSettingsModal } from './GradingSettingsModal';
 import { AttendanceRegister } from './AttendanceRegister';
 import { Calendar } from 'lucide-react';
@@ -105,6 +107,7 @@ export const ClassRoster: React.FC<ClassRosterProps> = ({
 
   // Quick Result Sheet Preview Modal
   const [reportModalStudent, setReportModalStudent] = useState<Student | null>(null);
+  const [bulkPrintOpen, setBulkPrintOpen] = useState(false);
 
   // Add Student Modal State
   const [showAddStudentModal, setShowAddStudentModal] = useState(false);
@@ -501,6 +504,22 @@ export const ClassRoster: React.FC<ClassRosterProps> = ({
             )}
 
             <button
+              type="button"
+              id="bulk-print-report-cards-btn"
+              onClick={() => setBulkPrintOpen(true)}
+              disabled={!isPublished}
+              title={
+                isPublished
+                  ? 'Print report cards for the whole class'
+                  : 'Publish this class’s results to enable bulk report-card printing.'
+              }
+              className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 border border-slate-300 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Printer className="w-3.5 h-3.5 text-pink-600" />
+              <span>Print All Report Cards</span>
+            </button>
+
+            <button
               id="view-class-summary-btn"
               onClick={onOpenClassSummary}
               className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs whitespace-nowrap shrink-0"
@@ -521,6 +540,12 @@ export const ClassRoster: React.FC<ClassRosterProps> = ({
             </button>
           </div>
         </div>
+
+        {!isPublished && (
+          <p className="mt-2 text-xs text-amber-700">
+            Publish this class’s results to enable bulk report-card printing.
+          </p>
+        )}
 
         {/* Switch Term Feedback Notice Bar */}
         {switchFeedback && (
@@ -1087,6 +1112,20 @@ export const ClassRoster: React.FC<ClassRosterProps> = ({
           websiteConfig={websiteConfig}
         />
       )}
+
+      <BulkReportCardPrintModal
+        isOpen={bulkPrintOpen}
+        onClose={() => setBulkPrintOpen(false)}
+        targetClass={currentTeacher.ClassAssigned}
+        students={students}
+        allScores={allScores}
+        allSummaries={allSummaries}
+        subjectsList={subjectsList}
+        session={session}
+        term={term}
+        allowUnpublished={false}
+        websiteConfig={websiteConfig}
+      />
 
       {/* Publish Results Confirmation Dialog */}
       {showPublishModal && (

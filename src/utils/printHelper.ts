@@ -44,8 +44,9 @@ const escapeHtml = (value: string) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-const isTouchDevice = () =>
-  window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+export const isTouchDevice = () =>
+  typeof window !== 'undefined' &&
+  (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
 
 // Collect existing stylesheets and style tags to preserve Tailwind styles & fonts
 const collectAppStyles = () =>

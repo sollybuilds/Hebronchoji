@@ -77,6 +77,7 @@ import {
 } from 'lucide-react';
 import { FirebaseService } from '../services/firebaseService';
 import { StudentReportCardModal } from './StudentReportCardModal';
+import { BulkReportCardPrintModal } from './BulkReportCardPrintModal';
 import { SchoolLogo } from './SchoolLogo';
 import { SchoolStamp } from './SchoolStamp';
 import { getActiveSchoolConfig } from '../config/schoolConfig';
@@ -541,6 +542,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   const [promotionDecision, setPromotionDecision] = useState<string>('');
   const [isSavingScores, setIsSavingScores] = useState(false);
   const [previewReportCardStudent, setPreviewReportCardStudent] = useState<Student | null>(null);
+  const [bulkPrintOpen, setBulkPrintOpen] = useState(false);
 
   // Unsaved changes & Draft protection
   const [isDirty, setIsDirty] = useState(false);
@@ -1625,15 +1627,38 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
               />
             </div>
 
-            <button
-              type="button"
-              onClick={openAddStudentModal}
-              className="px-4 py-2 rounded-lg bg-pink-500 hover:bg-pink-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add New Pupil</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setBulkPrintOpen(true)}
+                disabled={!isPublished}
+                title={
+                  isPublished
+                    ? 'Print report cards for the whole class'
+                    : 'Publish this class’s results to enable bulk report-card printing.'
+                }
+                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Printer className="w-4 h-4 text-pink-600" />
+                <span>Print All Report Cards</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={openAddStudentModal}
+                className="px-4 py-2 rounded-lg bg-pink-500 hover:bg-pink-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add New Pupil</span>
+              </button>
+            </div>
           </div>
+
+          {!isPublished && (
+            <p className="text-xs text-amber-700 px-1">
+              Publish this class’s results to enable bulk report-card printing.
+            </p>
+          )}
 
           {/* Pupils Cards Grid */}
           {filteredStudents.length === 0 ? (
@@ -2434,16 +2459,37 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     </p>
                   </div>
 
-              <div className="no-print flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => printElementDirectly('printable-teacher-broadsheet', `Broadsheet_${(currentTeacher.ClassAssigned || 'Class').replace(/[^a-zA-Z0-9]/g, '_')}_${(term || '').replace(/[^a-zA-Z0-9]/g, '_')}`)}
-                  className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5 text-pink-600" />
-                  <span>Print Broadsheet</span>
-                </button>
-            </div>
+              <div className="no-print flex flex-col items-start md:items-end gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBulkPrintOpen(true)}
+                    disabled={!isPublished}
+                    title={
+                      isPublished
+                        ? 'Print report cards for the whole class'
+                        : 'Publish this class’s results to enable bulk report-card printing.'
+                    }
+                    className="px-3.5 py-2 rounded-lg bg-pink-500 hover:bg-pink-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print All Report Cards</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => printElementDirectly('printable-teacher-broadsheet', `Broadsheet_${(currentTeacher.ClassAssigned || 'Class').replace(/[^a-zA-Z0-9]/g, '_')}_${(term || '').replace(/[^a-zA-Z0-9]/g, '_')}`)}
+                    className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-pink-600" />
+                    <span>Print Broadsheet</span>
+                  </button>
+                </div>
+                {!isPublished && (
+                  <p className="text-xs text-amber-700">
+                    Publish this class’s results to enable bulk report-card printing.
+                  </p>
+                )}
+              </div>
           </div>
 
           {/* Broadsheet Table */}
@@ -3082,9 +3128,26 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           subjectsList={subjectsList}
           session={session}
           term={term}
+          publishedDate={currentPublishRecord?.publishedAt || currentPublishRecord?.adminApprovedAt || null}
           websiteConfig={websiteConfig}
         />
       )}
+
+      <BulkReportCardPrintModal
+        isOpen={bulkPrintOpen}
+        onClose={() => setBulkPrintOpen(false)}
+        targetClass={currentTeacher.ClassAssigned}
+        students={classStudents}
+        allScores={allScores}
+        allSummaries={allSummaries}
+        subjectsList={subjectsList}
+        session={session}
+        term={term}
+        allowUnpublished={false}
+        publishedRecords={publishedRecords}
+        publishedDate={currentPublishRecord?.publishedAt || currentPublishRecord?.adminApprovedAt || null}
+        websiteConfig={websiteConfig}
+      />
 
       {/* ========================================================================= */}
       {/* SINGLE BOTTOM NAVIGATION — Pupils / Attendance / Result */}

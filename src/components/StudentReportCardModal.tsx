@@ -6,27 +6,15 @@ import { printReportCardDirectly } from '../utils/printHelper';
 import { FirebaseService } from '../services/firebaseService';
 import { processPassportPhoto } from '../utils/imageUpload';
 import { safeStorage, safeSessionStorage } from '../utils/safeStorage';
+import { DEFAULT_CURRENT_SESSION } from '../utils/grading';
 import {
-  getGradeAndRemark,
-  getSubjectScoreTotal,
-  getScoringConfig,
-  calculateStudentOverallAverage,
-  computeClassRankings,
-  computeSubjectPositionsForStudent,
-  getAuthoritativeSubjectsForClass,
-  getEffectiveSubjectsForStudent,
-  getStudentReligiousStudiesChoice,
-  isMatchingClass,
-  isMatchingStudentId,
-  isMatchingTerm,
-  isMatchingSession,
-  isMatchingSubject,
-  findScoreForSubject,
-  DEFAULT_CURRENT_SESSION
-} from '../utils/grading';
+  prepareClassReportData,
+  buildReportCardSheetProps,
+  findStudentSummary,
+  hasReportData as checkHasReportData,
+} from '../utils/reportCardBuilder';
 import { Printer, X, Camera, FileCheck } from 'lucide-react';
-import { getActiveSchoolConfig, getReportCardWebsiteDisplay, SchoolTemplateConfig } from '../config/schoolConfig';
-import { getAutoTeacherRemark, getAutoPrincipalRemark, resolveRemark } from '../utils/reportRemarks';
+import { SchoolTemplateConfig } from '../config/schoolConfig';
 
 interface StudentReportCardModalProps {
   isOpen: boolean;
@@ -38,7 +26,7 @@ interface StudentReportCardModalProps {
   subjectsList?: SubjectRule[];
   session?: string;
   term?: TermType;
-  publishedDate?: string;
+  publishedDate?: string | null;
   websiteConfig?: WebsiteConfig;
   schoolConfig?: Partial<SchoolTemplateConfig>;
 }
@@ -57,46 +45,148 @@ export const StudentReportCardModal: React.FC<StudentReportCardModalProps> = ({
   websiteConfig,
   schoolConfig
 }) => {
-  const activeSchool = websiteConfig
-    ? getActiveSchoolConfig({
-        schoolId: websiteConfig.schoolId,
-        schoolName: websiteConfig.schoolName,
-        shortName: websiteConfig.shortName,
-        motto: websiteConfig.motto,
-        subMotto: websiteConfig.subMotto,
-        logoUrl: websiteConfig.logoUrl,
-        stampTopText: websiteConfig.stampTopText,
-        stampBottomText: websiteConfig.stampBottomText,
-        primaryColor: websiteConfig.primaryColor,
-        secondaryColor: websiteConfig.secondaryColor,
-        accentColor: websiteConfig.accentColor,
-        websiteUrl: websiteConfig.websiteUrl,
-        campusAddress: websiteConfig.campusAddress,
-        cityState: websiteConfig.cityState,
-        phonePrimary: websiteConfig.phonePrimary,
-        ...schoolConfig
-      })
-    : getActiveSchoolConfig(schoolConfig);
-  const reportCardWebsite = getReportCardWebsiteDisplay(activeSchool);
+  // -------------------------------------------------------------------------
+  // ALL hooks stay strictly above any early return.
+  // -------------------------------------------------------------------------
+  const safeFullName = student?.FullName || 'Pupil';
+  const safeStudentId = student?.StudentID || '—';
+  const safeClass = student?.Class || '—';
+  const safeSession = session || DEFAULT_CURRENT_SESSION;
+  const safeTerm: TermType = (term as TermType) || 'First Term';
 
   const cleanStudentId = useMemo(() => {
     return (student?.StudentID || '').replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
   }, [student?.StudentID]);
 
-  const scoringConfig = useMemo(() => getScoringConfig(session, term), [session, term]);
-
   const resolveStudentPhoto = (studentRecord: Partial<Student> | undefined, fallbackId?: string) => {
     const storedFallback = safeStorage.getItem(`student_photo_${fallbackId || cleanStudentId}`) || '';
-    return studentRecord?.PhotoURL || studentRecord?.PassportUrl || (studentRecord as any)?.photoUrl || storedFallback;
+    return studentRecord?.PhotoURL || studentRecord?.PassportUrl || (studentRecord as { photoUrl?: string })?.photoUrl || storedFallback;
   };
 
   const [studentPhoto, setStudentPhoto] = useState<string>(() => resolveStudentPhoto(student, cleanStudentId));
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
   useEffect(() => {
     const nextPhoto = resolveStudentPhoto(student, cleanStudentId);
     setStudentPhoto(nextPhoto);
   }, [student, cleanStudentId]);
+
+  // Class-wide context, computed once using the shared builder.
+  const reportContext = useMemo(
+    () =>
+      prepareClassReportData({
+        className: student?.Class ?? '',
+        students: allClassStudents,
+        subjectsList,
+        allScores,
+        session: safeSession,
+        term: safeTerm,
+      }),
+    [student?.Class, allClassStudents, subjectsList, allScores, safeSession, safeTerm],
+  );
+
+  // Summary & data existence guards for verification token lifecycle.
+  const summaryRecord = useMemo(
+    () => (student ? findStudentSummary(student, allSummaries, safeSession, safeTerm) : undefined),
+    [student, allSummaries, safeSession, safeTerm],
+  );
+
+  const hasData = useMemo(
+    () => (student ? checkHasReportData(student, allScores, allSummaries, safeSession, safeTerm) : false),
+    [student, allScores, allSummaries, safeSession, safeTerm],
+  );
+
+  const reportVerificationKey = `${safeStudentId}|${safeSession}|${safeTerm}`;
+  const [generatedVerification, setGeneratedVerification] = useState<{
+    reportKey: string;
+    token: string;
+  } | null>(null);
+  const [verificationTokenErrorKey, setVerificationTokenErrorKey] = useState('');
+
+  // Keep BOTH guards: only create/read a verification token when the pupil HAS
+  // report data AND does not already have a saved VerificationToken.
+  useEffect(() => {
+    if (!isOpen || !student || !hasData || summaryRecord?.VerificationToken) return;
+    let cancelled = false;
+    FirebaseService.ensureReportCardVerificationToken(
+      safeStudentId,
+      safeSession,
+      safeTerm,
+      safeFullName,
+    )
+      .then((token) => {
+        if (cancelled) return;
+        if (token) {
+          setGeneratedVerification({ reportKey: reportVerificationKey, token });
+          setVerificationTokenErrorKey('');
+        } else {
+          setVerificationTokenErrorKey(reportVerificationKey);
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.warn('Could not create report verification QR code:', error);
+        setVerificationTokenErrorKey(reportVerificationKey);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isOpen,
+    student,
+    hasData,
+    summaryRecord?.VerificationToken,
+    safeStudentId,
+    safeSession,
+    safeTerm,
+    safeFullName,
+    reportVerificationKey,
+  ]);
+
+  const verificationToken =
+    summaryRecord?.VerificationToken ||
+    (generatedVerification?.reportKey === reportVerificationKey ? generatedVerification.token : '');
+  const verificationFailed = verificationTokenErrorKey === reportVerificationKey;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.classList.add('report-card-modal-open');
+    return () => {
+      document.body.classList.remove('report-card-modal-open');
+    };
+  }, [isOpen]);
+
+  const built = useMemo(() => {
+    if (!isOpen || !student) return null;
+    return buildReportCardSheetProps({
+      student,
+      context: reportContext,
+      allScores,
+      allSummaries,
+      session: safeSession,
+      term: safeTerm,
+      publishedDate,
+      websiteConfig,
+      schoolConfig,
+      verificationToken,
+      verificationFailed,
+      photoUrlOverride: studentPhoto,
+    });
+  }, [
+    isOpen,
+    student,
+    reportContext,
+    allScores,
+    allSummaries,
+    safeSession,
+    safeTerm,
+    publishedDate,
+    websiteConfig,
+    schoolConfig,
+    verificationToken,
+    verificationFailed,
+    studentPhoto,
+  ]);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -115,7 +205,6 @@ export const StudentReportCardModal: React.FC<StudentReportCardModalProps> = ({
     }
 
     try {
-      setIsUploadingPhoto(true);
       const dataUrl = await processPassportPhoto(file, 100 * 1024);
       const studentIdValue = student.StudentID || '';
       const cId = studentIdValue.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
@@ -143,274 +232,27 @@ export const StudentReportCardModal: React.FC<StudentReportCardModalProps> = ({
       } catch (saveErr) {
         console.warn('Could not persist student photo in database:', saveErr);
       }
-    } catch (err: any) {
-      alert(err.message || 'Failed to process passport photograph.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to process passport photograph.';
+      alert(message);
     } finally {
-      setIsUploadingPhoto(false);
       if (e.target) e.target.value = '';
     }
   };
 
-  if (!isOpen || !student) return null;
-
-  const safeFullName = student.FullName || 'Pupil';
-  const safeStudentId = student.StudentID || '—';
-  const safeClass = student.Class || '—';
-  const safeGender = student.Gender || 'Pupil';
-  const safeSession = session || DEFAULT_CURRENT_SESSION;
-  const safeTerm: TermType = (term as TermType) || 'First Term';
-
-  const classAuthoritativeSubjects = useMemo(() => {
-    try {
-      return getAuthoritativeSubjectsForClass(safeClass, subjectsList) || [];
-    } catch {
-      return [];
-    }
-  }, [safeClass, subjectsList]);
-
-  const authoritativeSubjects = useMemo(() => {
-    try {
-      return getAuthoritativeSubjectsForClass(
-        safeClass,
-        subjectsList,
-        getStudentReligiousStudiesChoice(
-          safeStudentId,
-          allScores,
-          allSummaries,
-          safeClass,
-          subjectsList,
-          safeTerm,
-          safeSession
-        )
-      ) || [];
-    } catch {
-      return [];
-    }
-  }, [safeClass, subjectsList, safeStudentId, allScores, allSummaries, safeTerm, safeSession]);
-
-  const subjectPositions = useMemo(() => {
-    try {
-      return computeSubjectPositionsForStudent(
-        student,
-        allClassStudents,
-        allScores,
-        safeSession,
-        safeTerm,
-        classAuthoritativeSubjects
-      );
-    } catch (e) {
-      console.error('Failed to compute subject positions:', e);
-      return {};
-    }
-  }, [student, allClassStudents, allScores, safeSession, safeTerm, classAuthoritativeSubjects]);
-
-  const studentScores = useMemo(() => {
-    return (allScores || []).filter(
-      (s) =>
-        s &&
-        isMatchingStudentId(s.StudentID, safeStudentId) &&
-        isMatchingTerm(s.Term, safeTerm) &&
-        isMatchingSession(s.Session, safeSession)
-    );
-  }, [allScores, safeStudentId, safeTerm, safeSession]);
-
-  const effectiveSubjects = useMemo(() => {
-    return getEffectiveSubjectsForStudent(authoritativeSubjects, studentScores);
-  }, [authoritativeSubjects, studentScores]);
-
-  const scoreRows = useMemo(() => {
-    const parseNum = (val: unknown): number | null => {
-      if (val === null || val === undefined) return null;
-      if (typeof val === 'string' && val.trim() === '') return null;
-      const n = Number(val);
-      return Number.isFinite(n) ? n : null;
-    };
-
-    return effectiveSubjects.map((subjectName) => {
-      const matched = findScoreForSubject(studentScores, subjectName, effectiveSubjects);
-      const ca1 = parseNum(matched?.CA1);
-      const ca2 = parseNum(matched?.CA2);
-      const exam = parseNum(matched?.Exam);
-      const total = getSubjectScoreTotal(matched);
-      const gradeInfo = getGradeAndRemark(total);
-      const exactPosKey = String(subjectName).trim().toLowerCase();
-      const matchedPos =
-        subjectPositions[exactPosKey] ||
-        Object.entries(subjectPositions).find(
-          ([k]) => !k.includes('__') && isMatchingSubject(k, subjectName, effectiveSubjects)
-        )?.[1] ||
-        '—';
-      const subjPos = total !== null ? matchedPos : '—';
-
-      return {
-        subject: subjectName,
-        ca1,
-        ca2,
-        exam,
-        total,
-        grade: gradeInfo.grade,
-        remark: gradeInfo.remark,
-        position: subjPos
-      };
-    });
-  }, [effectiveSubjects, studentScores, subjectPositions]);
-
-  const displayRows = scoreRows;
-
-  const overallStats = useMemo(() => {
-    try {
-      return calculateStudentOverallAverage(
-        displayRows.map((r) => ({ subject: r.subject, total: r.total }))
-      );
-    } catch {
-      return { completedCount: 0, totalMarks: 0, average: null };
-    }
-  }, [displayRows]);
-
-  const summaryRecord = useMemo(() => {
-    return (allSummaries || []).find(
-      (s) =>
-        s &&
-        isMatchingStudentId(s.StudentID, safeStudentId) &&
-        isMatchingTerm(s.Term, safeTerm) &&
-        isMatchingSession(s.Session, safeSession)
-    );
-  }, [allSummaries, safeStudentId, safeTerm, safeSession]);
-
-  const classPeers = useMemo(() => {
-    return (allClassStudents || []).filter((s) => s && isMatchingClass(s.Class, safeClass));
-  }, [allClassStudents, safeClass]);
-
-  const classRankings = useMemo(() => {
-    try {
-      return computeClassRankings(
-        classPeers,
-        allScores,
-        safeSession,
-        safeTerm,
-        classAuthoritativeSubjects,
-        subjectsList
-      );
-    } catch {
-      return [];
-    }
-  }, [classPeers, allScores, safeSession, safeTerm, classAuthoritativeSubjects, subjectsList]);
-
-  const studentRanking = useMemo(() => {
-    return classRankings.find((r) => r?.student && isMatchingStudentId(r.student.StudentID, safeStudentId));
-  }, [classRankings, safeStudentId]);
-
-  const daysPresent = summaryRecord?.DaysPresent ?? null;
-  const daysOpened = summaryRecord?.DaysOpened ?? null;
-  const reportVerificationKey = `${safeStudentId}|${safeSession}|${safeTerm}`;
-  const hasReportData = Boolean(
-    summaryRecord ||
-      (allScores || []).some(
-        (score) =>
-          score &&
-          isMatchingStudentId(score.StudentID, safeStudentId) &&
-          isMatchingTerm(score.Term, safeTerm) &&
-          isMatchingSession(score.Session, safeSession)
-      )
-  );
-  const [generatedVerification, setGeneratedVerification] = useState<{
-    reportKey: string;
-    token: string;
-  } | null>(null);
-  const [verificationTokenErrorKey, setVerificationTokenErrorKey] = useState('');
-
-  useEffect(() => {
-    if (!isOpen || !hasReportData || summaryRecord?.VerificationToken) return;
-    let cancelled = false;
-    FirebaseService.ensureReportCardVerificationToken(
-      safeStudentId,
-      safeSession,
-      safeTerm,
-      safeFullName
-    )
-      .then((token) => {
-        if (cancelled) return;
-        if (token) {
-          setGeneratedVerification({ reportKey: reportVerificationKey, token });
-          setVerificationTokenErrorKey('');
-        } else {
-          setVerificationTokenErrorKey(reportVerificationKey);
-        }
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        console.warn('Could not create report verification QR code:', error);
-        setVerificationTokenErrorKey(reportVerificationKey);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    isOpen,
-    hasReportData,
-    summaryRecord?.VerificationToken,
-    safeStudentId,
-    safeSession,
-    safeTerm,
-    safeFullName,
-    reportVerificationKey
-  ]);
-
-  const verificationToken =
-    summaryRecord?.VerificationToken ||
-    (generatedVerification?.reportKey === reportVerificationKey ? generatedVerification.token : '');
-  const verificationUrl = verificationToken
-    ? `${window.location.origin}/?verifyReport=${encodeURIComponent(verificationToken)}`
-    : '';
-  useEffect(() => {
-    if (!isOpen) return;
-    document.body.classList.add('report-card-modal-open');
-    return () => {
-      document.body.classList.remove('report-card-modal-open');
-    };
-  }, [isOpen]);
-
   const handlePrint = () => {
+    if (!built) return;
     try {
       const docTitle = `Report_Card_${(safeFullName || 'Student').replace(/[^a-zA-Z0-9]/g, '_')}_${(safeClass || '').replace(/[^a-zA-Z0-9]/g, '_')}_${(safeTerm || '').replace(/[^a-zA-Z0-9]/g, '_')}`;
-      printReportCardDirectly(`printable-report-sheet-${cleanStudentId}`, docTitle);
+      printReportCardDirectly(built.sheetProps.sheetId, docTitle);
     } catch (e) {
       console.warn('Direct print error, falling back:', e);
       window.print();
     }
   };
 
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return new Date().toLocaleDateString();
-    try {
-      const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? `${dateStr}T12:00:00` : dateStr);
-      return isNaN(d.getTime()) ? new Date().toLocaleDateString() : d.toLocaleDateString();
-    } catch {
-      return new Date().toLocaleDateString();
-    }
-  };
-
-  const getAffectiveRating = (key: string) => {
-    const ratings = summaryRecord?.AffectiveRatings as Record<string, number | undefined> | undefined;
-    const legacyKey = key.charAt(0).toUpperCase() + key.slice(1);
-    return ratings?.[key] ?? ratings?.[legacyKey] ?? '—';
-  };
-
-  const conductTraits = [
-    { label: 'Politeness / Conduct', value: getAffectiveRating('politeness') },
-    { label: 'Punctuality', value: getAffectiveRating('punctuality') },
-    { label: 'Neatness', value: getAffectiveRating('neatness') },
-    { label: 'Honesty', value: getAffectiveRating('honesty') },
-    { label: 'Attentiveness', value: getAffectiveRating('attentiveness') },
-    { label: 'Self-Control', value: getAffectiveRating('selfControl') }
-  ];
-
-  const verificationNote = hasReportData
-    ? verificationTokenErrorKey === reportVerificationKey
-      ? 'QR code could not be created. Save this report again.'
-      : 'Preparing verification QR code…'
-    : 'Save this report to create a verification QR code.';
+  // Early return is safe: every hook above is unconditional.
+  if (!isOpen || !student || !built) return null;
 
   return createPortal(
     <div
@@ -475,64 +317,7 @@ export const StudentReportCardModal: React.FC<StudentReportCardModalProps> = ({
         </div>
 
         <div className="p-2 sm:p-4 md:p-5 overflow-auto bg-slate-200/70 print:bg-white print:p-0 print:overflow-visible flex-1">
-          <ReportCardSheet
-            sheetId={`printable-report-sheet-${cleanStudentId}`}
-            school={{
-              name: activeSchool.schoolName,
-              motto: activeSchool.motto,
-              addressLine: [activeSchool.campusAddress, activeSchool.cityState].filter(Boolean).join(', '),
-              phone: activeSchool.phonePrimary,
-              logoUrl: activeSchool.logoUrl,
-              stampTopText: activeSchool.stampTopText,
-              stampBottomText: activeSchool.stampBottomText,
-              website: reportCardWebsite,
-              primaryColor: activeSchool.primaryColor,
-              accentColor: activeSchool.accentColor
-            }}
-            student={{
-              fullName: safeFullName,
-              studentId: safeStudentId,
-              className: safeClass,
-              gender: safeGender,
-              photoUrl: studentPhoto
-            }}
-            session={safeSession}
-            term={safeTerm}
-            daysPresent={daysPresent}
-            daysOpened={daysOpened}
-            scoring={scoringConfig}
-            rows={displayRows}
-            totalMarks={overallStats.totalMarks}
-            gradedCount={overallStats.completedCount}
-            average={overallStats.average}
-            classSize={classPeers.length}
-            classPosition={studentRanking ? studentRanking.positionLabel : '—'}
-            conductTraits={conductTraits}
-teacherComment={resolveRemark(
-  summaryRecord?.TeacherComment,
-  getAutoTeacherRemark({
-    average: overallStats.average,
-    studentId: safeStudentId,
-    session: safeSession,
-    term: safeTerm
-  })
-)}
-principalComment={resolveRemark(
-  summaryRecord?.PrincipalComment,
-  getAutoPrincipalRemark({
-    average: overallStats.average,
-    studentId: safeStudentId,
-    session: safeSession,
-    term: safeTerm,
-    promotionDecision: summaryRecord?.PromotionDecision,
-    className: student.Class
-  })
-)}
-            nextTermBegins={summaryRecord?.NextTermBegins ? formatDate(summaryRecord.NextTermBegins) : ''}
-            issuedOn={formatDate(publishedDate)}
-            verificationUrl={verificationUrl}
-            verificationNote={verificationNote}
-          />
+          <ReportCardSheet {...built.sheetProps} />
         </div>
       </div>
     </div>,

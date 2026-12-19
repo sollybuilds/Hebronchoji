@@ -63,7 +63,8 @@ import {
   Image as ImageIcon,
   Loader2,
   Settings,
-  Camera
+  Camera,
+  Printer
 } from 'lucide-react';
 import {
   SESSIONS_LIST,
@@ -90,6 +91,7 @@ import { CumulativeBroadsheet } from './CumulativeBroadsheet';
 import { AttendanceRegister } from './AttendanceRegister';
 import { SessionRolloverEngine } from './SessionRolloverEngine';
 import { BrandingSettingsModal } from './BrandingSettingsModal';
+import { BulkReportCardPrintModal } from './BulkReportCardPrintModal';
 import { Calendar } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -546,7 +548,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Search & Filter States
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('all');
+  const [bulkPrintOpen, setBulkPrintOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  const bulkTargetClass =
+    selectedClassFilter === 'all' ? (effectiveClassesList[0] || '') : selectedClassFilter;
 
   // Class Management States
   const [isAddingClass, setIsAddingClass] = useState(false);
@@ -3351,7 +3356,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {activeTab === 'broadsheet' && (
         <div className="space-y-4">
           <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                 Select Class to View Broadsheet:
               </label>
@@ -3366,6 +3371,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={() => setBulkPrintOpen(true)}
+                disabled={!bulkTargetClass}
+                className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Printer className="w-3.5 h-3.5 text-pink-400" />
+                <span>Print report cards</span>
+              </button>
             </div>
             <span className="text-xs text-slate-500">
               Aggregates 1st, 2nd &amp; 3rd Term scores into Annual Weighted Averages &amp; Promotion Decisions.
@@ -5567,6 +5581,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           if (onRefreshData) onRefreshData();
         }}
       />
+
+      {bulkTargetClass && (
+        <BulkReportCardPrintModal
+          isOpen={bulkPrintOpen}
+          onClose={() => setBulkPrintOpen(false)}
+          targetClass={bulkTargetClass}
+          students={studentsList}
+          allScores={allScores}
+          allSummaries={allSummaries}
+          subjectsList={subjectsList}
+          session={session}
+          term={term}
+          allowUnpublished
+          publishedRecords={publishedRecords}
+          websiteConfig={localWebsiteConfig || websiteConfig}
+        />
+      )}
     </div>
   );
 };

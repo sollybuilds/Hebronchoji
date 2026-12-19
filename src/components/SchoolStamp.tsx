@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { getActiveSchoolConfig, sanitizeHexColor } from '../config/schoolConfig';
 
 interface SchoolStampProps {
@@ -20,6 +20,10 @@ export const SchoolStamp: React.FC<SchoolStampProps> = ({
   bottomText,
   color,
 }) => {
+  const reactId = useId();
+  const safeId = reactId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const topArcId = `stamp-top-arc-${safeId}`;
+  const bottomArcId = `stamp-bottom-arc-${safeId}`;
   const [, setBrandingVersion] = useState(0);
   useEffect(() => {
     const refresh = () => setBrandingVersion((v) => v + 1);
@@ -58,13 +62,13 @@ export const SchoolStamp: React.FC<SchoolStampProps> = ({
         <defs>
           {/* Top curve for school name */}
           <path
-            id="stamp-top-arc"
+            id={topArcId}
             d="M 24,78 A 98,56 0 0,1 216,78"
             fill="none"
           />
           {/* Bottom curve for location or motto */}
           <path
-            id="stamp-bottom-arc"
+            id={bottomArcId}
             d="M 210,75 A 94,54 0 0,1 30,75"
             fill="none"
           />
@@ -109,7 +113,7 @@ export const SchoolStamp: React.FC<SchoolStampProps> = ({
           className="uppercase tracking-wider"
         >
           <textPath
-            href="#stamp-top-arc"
+            href={`#${topArcId}`}
             startOffset="50%"
             textAnchor="middle"
           >
@@ -127,7 +131,7 @@ export const SchoolStamp: React.FC<SchoolStampProps> = ({
           className="uppercase tracking-wider"
         >
           <textPath
-            href="#stamp-bottom-arc"
+            href={`#${bottomArcId}`}
             startOffset="50%"
             textAnchor="middle"
           >
